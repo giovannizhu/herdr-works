@@ -89,8 +89,33 @@ check_recipe_sections() {
     echo "  [FAIL] $rel is ${bytes} bytes (cap ${RECIPE_MAX_BYTES}): keep one summary per surface and move detail to <work>/docs/recipe/<surface>.md" >&2
     FAILURES=$((FAILURES + 1))
   fi
+  # The Herdr gallery shows the first paragraph under the title as the card blurb, cut at
+  # RECIPE_BLURB_MAX characters, and its search matches only the name, blurb, and owner.
+  local blurb_chars
+  blurb_chars="$(python3 - "$recipe" <<'PY'
+import re, sys
+lines = open(sys.argv[1], encoding="utf-8").read().split("\n")
+start = next((i for i, l in enumerate(lines) if l.startswith("# ")), -1) + 1
+para = []
+for l in lines[start:]:
+    if not l.strip():
+        if para:
+            break
+        continue
+    para.append(l.strip())
+text = re.sub(r"[`*_]", "", " ".join(para))
+text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)
+print(len(text))
+PY
+)"
+  if (( blurb_chars > RECIPE_BLURB_MAX )); then
+    echo "  [FAIL] $rel first paragraph is ${blurb_chars} characters (cap ${RECIPE_BLURB_MAX}): the Herdr gallery cuts it there; say what the user sees in plain words and move detail below" >&2
+    FAILURES=$((FAILURES + 1))
+  fi
 }
-RECIPE_MAX_BYTES=65536
+# The Herdr gallery skips a RECIPE.md over 64 KiB; fail well before that.
+RECIPE_MAX_BYTES=49152
+RECIPE_BLURB_MAX=500
 
 check_adr_uniqueness() {
   local work_dir="$1"

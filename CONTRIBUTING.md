@@ -44,7 +44,7 @@ node --test <work>/tests/*.test.js    # logic tests only
 
 `check.sh` exits non-zero on any of:
 
-- a `RECIPE.md` missing one of its six sections, or larger than 64 KB;
+- a `RECIPE.md` missing one of its six sections, larger than 48 KB, or with a first paragraph over 500 characters;
 - invalid JSON;
 - GPUI hygiene: `setTimeout`, `setInterval`, DOM globals, window queries on a callback `cx`, numeric `.line_height(N)`, a `main.js` whose `init()` bails on `!herdr.window()` without retrying from `render()`;
 - a `core/` module that imports `gpui-kit`, `gpui-base`, or `herdr`, or a view module over 800 lines;
@@ -133,14 +133,14 @@ Non-obvious `herdr-app` and `gpui-kit` / `gpui-base` behaviour, verified against
 
 Each work's `RECIPE.md` is written from the real implementation, in this order, and updated whenever behaviour, geometry, or host access changes:
 
-1. `# Name`, a one-sentence summary, a short overview, and `![Name](preview.png)`.
+1. `# Name`, then one plain-language paragraph of at most 500 characters saying what the user gets, a short overview, and `![Name](preview.png)`. The Herdr gallery shows that first paragraph as the card blurb and matches searches against it, so name the features people would search for and keep code, sizes, and ADR numbers out of it.
 2. `## What you see`: regions in reading order, sizes, theme tokens, typography, and the data shown.
 3. `## How it behaves`: status rendering (`working`, `blocked`, `done`, `idle`), pointer, keyboard, and hover interactions, and animation.
 4. `## Built from`: layout slots, mods and `props`, `herdr` APIs and commands, and a **complete** list of every external command (`exec`, `hc`), network call (`fetch`), folder watch, and file path read or written outside the mod folder, saying which run locally and which run remotely with `{ on: machine }`.
 5. `## Watch out`: edge cases, limits, remote-machine caveats, and setup assumptions.
 6. `## Done when`: concrete checks that match current behaviour and test coverage.
 
-A work with many surfaces keeps one summary bullet per surface in the first two sections and moves detail to `<work>/docs/recipe/<surface>.md` (see `arbor/docs/recipe/`). `Built from` stays complete in `RECIPE.md` itself, because it is what a user reads before installing.
+A work with many surfaces keeps one summary bullet per surface in the first two sections and moves detail to `<work>/docs/recipe/<surface>.md` (see `arbor/docs/recipe/`). `Built from` stays complete in `RECIPE.md` itself, because it is what a user reads before installing. The gallery skips a `RECIPE.md` over 64 KiB, so `check.sh` fails at 48 KB to leave room.
 
 ## 7. Glossaries and ADRs
 
