@@ -1,0 +1,10 @@
+{
+  "layout:arbor": {
+    "cmd-[": "arbor-dock.back",
+    "cmd-]": "arbor-dock.forward",
+    "alt-left": "arbor-dock.back",
+    "alt-right": "arbor-dock.forward",
+    "ctrl-shift-tab": "arbor-dock.previous",
+    "ctrl-tab": "arbor-dock.mru"
+  }
+}

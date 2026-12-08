@@ -1,0 +1,9 @@
+# Local, environment-specific, and generated files
+.leakcheck
+.DS_Store
+*.log
+*.tmp
+/tmp/
+scratch/
+.scratch/
+*.shot.png

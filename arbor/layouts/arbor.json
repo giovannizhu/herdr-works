@@ -1,0 +1,353 @@
+{
+  "id": "root",
+  "type": "row",
+  "title": "Arbor",
+  "movable": false,
+  "preview": "layouts/arbor.svg",
+  "toast": "arbor-toast",
+  "titlebar": "none",
+  "traffic_lights": [
+    12,
+    16
+  ],
+  "background": "canvas",
+  "terminal_padding": [
+    14,
+    12
+  ],
+  "divider": {
+    "width": 1,
+    "color": "border",
+    "hover": "accent"
+  },
+  "options": {
+    "pane_gaps": {
+      "kind": "choice",
+      "label": "Pane style",
+      "description": "How the terminal panes sit in the work area: square and edge to edge, or rounded cards with a gap.",
+      "default": "8",
+      "choices": [
+        {
+          "value": "flush",
+          "label": "Flush"
+        },
+        {
+          "value": "off",
+          "label": "Off"
+        },
+        {
+          "value": "4",
+          "label": "4"
+        },
+        {
+          "value": "8",
+          "label": "8"
+        },
+        {
+          "value": "12",
+          "label": "12"
+        }
+      ],
+      "set": {
+        "flush": {
+          "work-body": {
+            "padding": 0
+          },
+          "sheet": {
+            "gap": 0,
+            "corners": null,
+            "divider": {
+              "width": 1,
+              "color": "border"
+            }
+          },
+          "main": {
+            "background": "border",
+            "content": {
+              "pane": {
+                "gap": 1,
+                "border": {
+                  "width": 0,
+                  "color": "background"
+                },
+                "corners": null
+              }
+            }
+          },
+          "panel": {
+            "corners": null
+          }
+        },
+        "off": {
+          "sheet": {
+            "background": "background",
+            "corners": {
+              "radii": [
+                10,
+                10,
+                10,
+                10
+              ],
+              "outside": "canvas"
+            },
+            "gap": 0,
+            "divider": {
+              "width": 1,
+              "color": "border"
+            }
+          },
+          "main": {
+            "background": "border",
+            "content": {
+              "pane": {
+                "gap": 1,
+                "border": {
+                  "width": 1,
+                  "color": "background"
+                },
+                "corners": null
+              }
+            }
+          },
+          "panel": {
+            "corners": null,
+            "padding": [
+              1,
+              0
+            ]
+          }
+        },
+        "4": {
+          "work-body": {
+            "padding": 4
+          },
+          "sheet": {
+            "gap": 4
+          },
+          "main": {
+            "content": {
+              "pane": {
+                "gap": 4
+              }
+            }
+          }
+        },
+        "12": {
+          "work-body": {
+            "padding": 12
+          },
+          "sheet": {
+            "gap": 12
+          },
+          "main": {
+            "content": {
+              "pane": {
+                "gap": 12
+              }
+            }
+          }
+        }
+      }
+    },
+    "sidebar_button": {
+      "kind": "choice",
+      "label": "Sidebar button",
+      "description": "What clicking the sidebar button does.",
+      "default": "rail",
+      "choices": [
+        {
+          "value": "rail",
+          "label": "Fold to rail"
+        },
+        {
+          "value": "hide",
+          "label": "Hide"
+        }
+      ]
+    },
+    "child_terminals": {
+      "kind": "choice",
+      "label": "Child terminals",
+      "description": "How child terminals start under their session. Your own folds are kept.",
+      "default": "show",
+      "choices": [
+        {
+          "value": "show",
+          "label": "Show"
+        },
+        {
+          "value": "folded",
+          "label": "Folded"
+        }
+      ]
+    }
+  },
+  "children": [
+    {
+      "id": "sidebar",
+      "type": "column",
+      "size": {
+        "px": 272
+      },
+      "min": 44,
+      "max": 480,
+      "background": "chrome",
+      "children": [
+        {
+          "id": "arbor-sidebar",
+          "type": "block",
+          "window_drag": true,
+          "content": {
+            "mod": "arbor-sidebar"
+          }
+        }
+      ]
+    },
+    {
+      "id": "work",
+      "type": "column",
+      "resizable": false,
+      "children": [
+        {
+          "id": "tabs",
+          "type": "block",
+          "size": {
+            "px": 38
+          },
+          "window_drag": true,
+          "content": {
+            "mod": "arbor-dock"
+          }
+        },
+        {
+          "id": "work-body",
+          "type": "row",
+          "resizable": false,
+          "padding": 8,
+          "floating": [
+            {
+              "id": "arbor-toast-host",
+              "content": {
+                "mod": "arbor-toast",
+                "props": {
+                  "mode": "host"
+                }
+              },
+              "edge": "bottom",
+              "align": "end"
+            }
+          ],
+          "children": [
+            {
+              "id": "sheet",
+              "type": "row",
+              "gap": 8,
+              "children": [
+                {
+                  "id": "main",
+                  "type": "block",
+                  "background": "canvas",
+                  "content": {
+                    "tab": "active",
+                    "pane": {
+                      "gap": 8,
+                      "background": "background",
+                      "lone": true,
+                      "focus_lone": false,
+                      "veil": 0.18,
+                      "border": {
+                        "width": 1,
+                        "color": "border"
+                      },
+                      "focus": {
+                        "width": 1,
+                        "color": "accent"
+                      },
+                      "corners": {
+                        "radii": [
+                          10,
+                          10,
+                          10,
+                          10
+                        ],
+                        "outside": "canvas"
+                      },
+                      "header": {
+                        "content": {
+                          "mod": "arbor-pane"
+                        },
+                        "program_background": true,
+                        "height": 30,
+                        "position": "top",
+                        "reveal": "always"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "panel",
+                  "type": "column",
+                  "hidden": true,
+                  "size": {
+                    "px": 368
+                  },
+                  "min": 280,
+                  "max": 900,
+                  "background": "background",
+                  "corners": {
+                    "radii": [
+                      10,
+                      10,
+                      10,
+                      10
+                    ],
+                    "outside": "canvas"
+                  },
+                  "children": [
+                    {
+                      "id": "panel-body",
+                      "type": "stack",
+                      "active": "files",
+                      "children": [
+                        {
+                          "id": "files",
+                          "type": "block",
+                          "content": {
+                            "mod": "files",
+                            "props": {
+                              "bare": true
+                            }
+                          }
+                        },
+                        {
+                          "id": "changes",
+                          "type": "block",
+                          "content": {
+                            "mod": "changes",
+                            "props": {
+                              "bare": true
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "status",
+          "type": "block",
+          "size": {
+            "px": 28
+          },
+          "content": {
+            "mod": "arbor-status"
+          }
+        }
+      ]
+    }
+  ]
+}

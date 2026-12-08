@@ -1,0 +1,30 @@
+# Repository-wide guardrail: validate shell scripts, JSON manifests, 6-section RECIPE.md structure,
+# GPUI JS hygiene, zero-environment-leakage rules, and work `node --test` suites.
+name: check
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Lint shell scripts
+        run: |
+          bash -n install.sh scripts/*.sh .githooks/pre-commit
+          shellcheck install.sh scripts/*.sh .githooks/pre-commit
+
+      - name: Run work checks and unit tests
+        run: ./scripts/check.sh

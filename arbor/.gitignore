@@ -1,0 +1,5 @@
+scratch/
+.scratch/
+*.shot.png
+mods/*/gpui-kit.d.ts
+mods/*/jsconfig.json

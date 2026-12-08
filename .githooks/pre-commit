@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Pre-commit guardrail: syntax-check staged shell scripts and run ./scripts/check.sh on touched works.
+
+set -euo pipefail
+
+ROOT_DIR="$(git rev-parse --show-toplevel)"
+
+staged="$(git -C "$ROOT_DIR" diff --cached --name-only --diff-filter=ACMR)"
+[[ -n "$staged" ]] || exit 0
+
+# Block committing the private .leakcheck list
+if echo "$staged" | grep -Eq '(^|/)\.leakcheck$'; then
+  echo "pre-commit: refusing to commit .leakcheck" >&2
+  exit 1
+fi
+
+run_all_works=0
+declare -A touched_works=()
+
+while IFS= read -r path; do
+  [[ -n "$path" ]] || continue
+  if [[ "$path" == *.sh || "$path" == .githooks/* ]]; then
+    bash -n "$ROOT_DIR/$path"
+    if command -v shellcheck >/dev/null 2>&1; then
+      shellcheck "$ROOT_DIR/$path"
+    fi
+  fi
+  top="${path%%/*}"
+  if [[ "$top" == "scripts" ]]; then
+    run_all_works=1
+  elif [[ -d "$ROOT_DIR/$top" && "$top" != .* && "$top" != "docs" ]]; then
+    if [[ -f "$ROOT_DIR/$top/RECIPE.md" || -d "$ROOT_DIR/$top/mods" || -d "$ROOT_DIR/$top/layouts" || -d "$ROOT_DIR/$top/themes" || -d "$ROOT_DIR/$top/templates" ]]; then
+      touched_works["$top"]=1
+    fi
+  fi
+done <<< "$staged"
+
+if [[ $run_all_works -eq 1 ]]; then
+  "$ROOT_DIR/scripts/check.sh"
+elif [[ ${#touched_works[@]} -gt 0 ]]; then
+  "$ROOT_DIR/scripts/check.sh" "${!touched_works[@]}"
+fi
