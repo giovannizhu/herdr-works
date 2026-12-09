@@ -12,25 +12,42 @@ import {
   makeDockCommand,
 } from "../mods/arbor-sidebar/core/dock-menu.js";
 import { sessionMenuHeight, sessionMenuRows } from "../mods/arbor-sidebar/core/session-menu.js";
+import { SESSION_MENU_LAYOUT } from "../mods/arbor-sidebar/core/session-rename.js";
 import { createDockController } from "../mods/arbor-dock/core/dock-controller.js";
 
 const src = (p) => readFileSync(new URL(`../mods/${p}`, import.meta.url), "utf8");
 
 describe("Dock Session menu model", () => {
-  it("shows Pin, the close rows, Peek · Copy · Restart, and Close session last", () => {
+  it("shows Pin, the close rows, Peek · Copy · To-Do · Restart, and Close session last with exact popup heights", () => {
     const sep = "separator";
     assert.deepEqual(dockSessionMenuRows({ zone: "recent" }), [
       "dock-pin", sep,
       "dock-close", "dock-close-others", "dock-close-right", "dock-close-all", sep,
-      "peek", "copy", "restart", sep,
+      "peek", "copy", "todo", "restart", sep,
       "end-session",
     ]);
-    assert.deepEqual(dockSessionMenuRows({ zone: "pinned" }).slice(0, 4), ["dock-pin", sep, "dock-close-all", sep]);
-    const target = { origin: "dock", dock: { zone: "recent" } };
-    assert.deepEqual(sessionMenuRows(target), dockSessionMenuRows(target.dock));
-    assert.equal(sessionMenuHeight(target), dockSessionMenuHeight(target.dock));
-    // 9 rows × 30 + 3 separators × 9 + 11 gaps × 2 + 2 × 6 padding
-    assert.equal(dockSessionMenuHeight({ zone: "recent" }), 270 + 27 + 22 + 12);
+    assert.deepEqual(dockSessionMenuRows({ zone: "pinned" }), [
+      "dock-pin", sep,
+      "dock-close-all", sep,
+      "peek", "copy", "todo", "restart", sep,
+      "end-session",
+    ]);
+    for (const zone of ["recent", "pinned"]) {
+      const target = { origin: "dock", dock: { zone } };
+      assert.deepEqual(sessionMenuRows(target), dockSessionMenuRows(target.dock));
+      assert.equal(sessionMenuHeight(target), dockSessionMenuHeight(target.dock));
+    }
+    const L = SESSION_MENU_LAYOUT;
+    // Dock Tabs (recent): 10 rows + 3 separators + 12 gaps + top/bottom padding
+    assert.equal(
+      dockSessionMenuHeight({ zone: "recent" }),
+      2 * L.PADDING + 10 * L.ROW_HEIGHT + 3 * L.SEPARATOR_HEIGHT + 12 * L.ROW_GAP,
+    );
+    // Pinned: 7 rows + 3 separators + 9 gaps + top/bottom padding (3 fewer close rows than recent)
+    assert.equal(
+      dockSessionMenuHeight({ zone: "pinned" }),
+      dockSessionMenuHeight({ zone: "recent" }) - 3 * (L.ROW_HEIGHT + L.ROW_GAP),
+    );
   });
 
   it("resolves which tabs each close row acts on", () => {
@@ -105,7 +122,7 @@ describe("Focus Dock — pill right-click menu", () => {
     return vm;
   };
 
-  it("opens the dock Session menu in arbor-sidebar with the right zone's tabs", () => {
+  it("opens the dock Session menu in arbor-sidebar with exact popup height for both Dock Tabs and Pinned pills", () => {
     const host = makeHost();
     const dock = createDockController(host);
     const vm = visitAll(dock, ["a", "b", "c"]);
@@ -119,7 +136,28 @@ describe("Focus Dock — pill right-click menu", () => {
     assert.equal(target.origin, "dock");
     assert.deepEqual(target.dock, { zone: "recent", mode: "tabs", tabIds: ["a", "b", "c"] });
     assert.equal(target.tabId, "b");
-    assert.equal(spec.height, sessionMenuHeight(target), "the popup height matches what the sidebar renders");
+    const L = SESSION_MENU_LAYOUT;
+    assert.equal(spec.height, dockSessionMenuHeight(target.dock));
+    assert.equal(spec.height, sessionMenuHeight(target), "Dock Tab popup height matches what the sidebar renders");
+
+    // Pin a pill and verify Pinned zone popup height parity too.
+    dock.applyDockCommand(makeDockCommand("toggle-pin", { tabId: "a", pin: { tabId: "a", spaceId: "sp", title: "Task a" } }));
+    const pinnedVm = dock.project(snap(["a", "b", "c"], "b"));
+    const pinnedPill = pinnedVm.pinnedItems.find((p) => p.tabId === "a");
+    assert.equal(dock.openPillMenu(pinnedPill, { at: { x: 1, y: 2 }, recentTabIds: tabIds(pinnedVm) }), true);
+    const pinnedSpec = host.calls.overlays[1];
+    assert.equal(pinnedSpec.props.sessionTarget.dock.zone, "pinned");
+    assert.equal(pinnedSpec.height, dockSessionMenuHeight(pinnedSpec.props.sessionTarget.dock));
+    assert.equal(
+      spec.height - pinnedSpec.height,
+      3 * (L.ROW_HEIGHT + L.ROW_GAP),
+      "Dock Tab menu is taller than Pinned menu by exactly the 3 extra close rows",
+    );
+    assert.equal(
+      pinnedSpec.height,
+      sessionMenuHeight(pinnedSpec.props.sessionTarget),
+      "Pinned pill popup height matches what the sidebar renders",
+    );
   });
 
   it("closes other tabs and tabs to the right without ending any Session", () => {

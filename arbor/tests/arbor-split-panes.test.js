@@ -764,7 +764,7 @@ describe("Arbor Split Panes — bare 2-slot hover [↗] Detach + [×] Close and 
     assert.equal(sharedMap.get(DRAG_COMMIT_KEY), undefined, "a button detach never hands off");
   });
 
-  it("wires hover [↗] Detach + [×] Close in session-rows.js and keeps Detach out of the context menu within the 800-line view cap", () => {
+  it("wires hover [↗] Detach + [×] Close in session-rows.js and keeps Detach out of the context menu within the 800-line view cap", async () => {
     const here = path.dirname(fileURLToPath(import.meta.url));
     const rowsJs = readSessionRowViews();
     const menuJs = fs.readFileSync(
@@ -786,7 +786,8 @@ describe("Arbor Split Panes — bare 2-slot hover [↗] Detach + [×] Close and 
     assert.match(rowsJs, /controller\.detachSplitPane\(/);
     assert.match(menuJs, /arbor-session-menu-close/);
     assert.equal(/arbor-session-menu-detach/.test(menuJs), false, "the hover slot owns Detach");
-    assert.match(menuJs, /paneCount:/);
+    const { sessionMenuTarget } = await import("../mods/arbor-sidebar/core/session-menu.js");
+    assert.equal(sessionMenuTarget({ kind: "split-pane", paneCount: 2 }).paneCount, 2);
     assert.match(overlaysJs, /spaces:\s*\(\)\s*=>/);
     assert.match(overlaysJs, /panes:\s*\(\)\s*=>/);
     assert.match(overlaysJs, /focused:\s*\(\)\s*=>/);

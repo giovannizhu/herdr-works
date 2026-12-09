@@ -49,7 +49,10 @@ import {
 import { discoverNativeSessions } from "./agent-transcripts.js";
 import { expandPathVariants, titlesMatchFuzzy } from "./path-title.js";
 import { buildResumeCommand, createSessionHistoryStore, supportsCliResume } from "./session-history.js";
+import { projectSession } from "./session-projection.js";
+import { sessionStateStamp } from "./session-read.js";
 import { createSessionRenameCoordinator, locateLiveTarget, normalizeTitleInput } from "./session-rename.js";
+import { buildTodo, resolveTodoSessionKey } from "./session-todo.js";
 import { buildPeekOverlaySpec } from "./peek-spec.js";
 import { createSessionActions } from "./session-actions.js";
 import { PINS_SHARED_KEY, createPinStore, pinRanks } from "./pin-store.js";
@@ -244,6 +247,7 @@ export function createArborController(host = {}, options = {}) {
   });
   let lastLiveSpaceIdsByWorkspace = new Map();
   let lastLiveDoneStamps = new Map();
+  let lastLiveSessionsByKey = new Map();
   let lastAgentOrderKey = null;
   let lastDockContextJson = null;
   const sidebarChrome = createSidebarChrome(host, options.sidebarChromeState ? { state: options.sidebarChromeState } : {});
@@ -472,12 +476,15 @@ export function createArborController(host = {}, options = {}) {
     const liveDoneStamps = new Map();
     // Done and blocked Sessions: a mark-as-read stamp survives pruning while either is live.
     const liveReadStamps = new Map();
+    const liveSessionsByKey = new Map();
     for (const ws of allActiveWorkspaces) {
       const wsAllSessions =
         ws.branchGroups?.length > 0
           ? ws.branchGroups.flatMap((bg) => bg.sessions ?? [])
           : (ws.sessions ?? []);
       for (const s of wsAllSessions) {
+        const sessionKey = resolveTodoSessionKey(s);
+        if (sessionKey) liveSessionsByKey.set(sessionKey, s);
         if (s.status === "done") {
           liveDoneStamps.set(s.key, resolveSessionDoneStamp(s));
         }
@@ -487,6 +494,7 @@ export function createArborController(host = {}, options = {}) {
       }
     }
     lastLiveDoneStamps = liveDoneStamps;
+    lastLiveSessionsByKey = liveSessionsByKey;
 
     const localRuntime = runtimeMachines.find((m) => m && m.name === null);
     const localLoading = localRuntime?.layout === "loading";
@@ -517,6 +525,7 @@ export function createArborController(host = {}, options = {}) {
       return localLoading;
     };
     registry.pruneDismissedDone(liveReadStamps, { shouldPreserve: onUnloadedMachine });
+    registry.reconcileTodo(liveSessionsByKey, { shouldPreserve: onUnloadedMachine });
     // No terminals at all is a cold-start snapshot, not "every pane closed": prune nothing then.
     if (terminals.length > 0) pruneStalePaneFolds(terminalByAddress, onUnloadedMachine);
 
@@ -525,13 +534,17 @@ export function createArborController(host = {}, options = {}) {
       dismissedDone: registry.getDismissedDone(),
       locale,
     });
+    const todo = buildTodo(allActiveWorkspaces, {
+      todoMap: registry.getTodo(),
+      locale,
+    });
     sessionHistory.recordLiveSessions({
       workspaces: allActiveWorkspaces,
       terminals,
       now,
     });
     const agentOrder = collectVisibleAgentOrder(machineSections);
-    const rail = buildRailProjection({ window: win, inbox, machines: railMachines, showMachineHeaders, locale });
+    const rail = buildRailProjection({ window: win, inbox, todo, machines: railMachines, showMachineHeaders, locale });
 
     return {
       locale,
@@ -541,6 +554,7 @@ export function createArborController(host = {}, options = {}) {
       showMachineHeaders,
       machines: machineSections,
       inbox,
+      todo,
       agentOrder,
       workspaceCount,
       dormantCount,
@@ -683,6 +697,70 @@ export function createArborController(host = {}, options = {}) {
     if (keys.length === 0) return 0;
     registry.dismissDoneSessions(stamps);
     return keys.length;
+  }
+
+  function parseTodoOpts(optsOrSnap) {
+    if (!optsOrSnap || typeof optsOrSnap !== "object") return { snapshot: null, now: Date.now() };
+    if (Array.isArray(optsOrSnap.spaces)) {
+      return { snapshot: optsOrSnap, now: optsOrSnap.now ?? Date.now() };
+    }
+    return {
+      snapshot: optsOrSnap.snapshot ?? null,
+      now: optsOrSnap.now ?? optsOrSnap.snapshot?.now ?? Date.now(),
+    };
+  }
+
+  function resolveTodoTargetSession(target, snapshot = null) {
+    const key = resolveTodoSessionKey(target);
+    if (!key) return null;
+    if (lastLiveSessionsByKey.has(key)) return lastLiveSessionsByKey.get(key);
+    if (snapshot && Array.isArray(snapshot.spaces)) {
+      for (const sp of snapshot.spaces) {
+        const tab = (sp?.tabs ?? []).find((tb) => tb?.id === key);
+        if (!tab) continue;
+        const proj = projectSession(tab, {
+          panes: snapshot.panes ?? [],
+          agents: snapshot.agents ?? [],
+          focused: snapshot.focused ?? null,
+        });
+        const leadSeq = proj.leadAgent?.seq ?? proj.splits.find((s) => s.isAgent)?.seq ?? 0;
+        const wsTs = Number.isFinite(tab.working_since) && tab.working_since > 0 ? tab.working_since : null;
+        return {
+          tabId: key,
+          key,
+          status: proj.status,
+          doneStamp: sessionStateStamp({ changedAt: tab.changed_at, seq: leadSeq }),
+          tabWorkingSince: wsTs,
+          workingSince: wsTs,
+          isAgent: proj.splits.some((s) => s.isAgent),
+        };
+      }
+    }
+    return target && typeof target === "object" ? target : null;
+  }
+
+  function isInTodo(target) {
+    return registry.hasTodo(target);
+  }
+
+  function addToTodo(target, optsOrSnap = {}) {
+    const { snapshot, now } = parseTodoOpts(optsOrSnap);
+    const session = resolveTodoTargetSession(target, snapshot);
+    return registry.addTodo(target, { now, session });
+  }
+
+  function removeFromTodo(target) {
+    return registry.removeTodo(target);
+  }
+
+  function toggleTodo(target, optsOrSnap = {}) {
+    if (registry.hasTodo(target)) {
+      registry.removeTodo(target);
+      return false;
+    }
+    const { snapshot, now } = parseTodoOpts(optsOrSnap);
+    const session = resolveTodoTargetSession(target, snapshot);
+    return registry.toggleTodo(target, { now, session });
   }
 
   function focusChildTerminal(childTerminal, snapshot = null) {
@@ -1994,6 +2072,10 @@ export function createArborController(host = {}, options = {}) {
     renameHistoryEntry,
     focusInboxItem,
     dismissInboxDone,
+    isInTodo,
+    addToTodo,
+    removeFromTodo,
+    toggleTodo,
     focusChildTerminal,
     focusWorkspace,
     openWorkspace,

@@ -18,6 +18,14 @@ import {
   normalizeSettings,
 } from "./storage.js";
 import { normalizePinList } from "./pin-store.js";
+import {
+  addTodoEntry,
+  hasTodoEntry,
+  mergeTodoMaps,
+  reconcileTodoEntries,
+  removeTodoEntry,
+  toggleTodoEntry,
+} from "./session-todo.js";
 
 export function canonicalWorkspaceKey(machine, folder) {
   return `${machine ?? "local"}:${normalizePath(folder)}`;
@@ -159,6 +167,7 @@ export function createWorkspaceRegistry(host = {}, storage = null) {
       ...(loaded.registry.dismissedDone ?? {}),
       ...(registry.dismissedDone ?? {}),
     };
+    const mergedTodo = mergeTodoMaps(loaded.registry.todo, registry.todo);
     const mergedWorkspaceColors = mergeColorOverrideMaps(
       loaded.registry.workspaceColors,
       registry.workspaceColors,
@@ -173,6 +182,7 @@ export function createWorkspaceRegistry(host = {}, storage = null) {
       collapsedMachines: mergedCollapsedMachines,
       collapsedChildTerminals: mergedCollapsedChildTerminals,
       dismissedDone: mergedDismissedDone,
+      todo: mergedTodo,
       workspaceColors: mergedWorkspaceColors,
       ...(Array.isArray(loaded.registry.pins) ? { pins: loaded.registry.pins } : {}),
     });
@@ -591,6 +601,57 @@ export function createWorkspaceRegistry(host = {}, storage = null) {
     return true;
   }
 
+  function getTodo() {
+    adoptFromShared();
+    return cloneJson(registry.todo ?? {});
+  }
+
+  function hasTodo(target) {
+    adoptFromShared();
+    return hasTodoEntry(registry.todo ?? {}, target);
+  }
+
+  function addTodo(target, opts = {}) {
+    adoptFromShared();
+    const res = addTodoEntry(registry.todo ?? {}, target, opts);
+    if (!res.changed) return false;
+    registry.todo = res.map;
+    publishRegistry({ persist: true });
+    return true;
+  }
+
+  function removeTodo(target) {
+    adoptFromShared();
+    const res = removeTodoEntry(registry.todo ?? {}, target);
+    if (!res.changed) return false;
+    if (Object.keys(res.map).length > 0) registry.todo = res.map;
+    else delete registry.todo;
+    publishRegistry({ persist: true });
+    return true;
+  }
+
+  function toggleTodo(target, opts = {}) {
+    adoptFromShared();
+    const res = toggleTodoEntry(registry.todo ?? {}, target, opts);
+    if (res.changed) {
+      if (Object.keys(res.map).length > 0) registry.todo = res.map;
+      else delete registry.todo;
+      publishRegistry({ persist: true });
+    }
+    return res.inTodo;
+  }
+
+  function reconcileTodo(liveSessionsByKey, { shouldPreserve = null } = {}) {
+    adoptFromShared();
+    if (!registry.todo || Object.keys(registry.todo).length === 0) return false;
+    const res = reconcileTodoEntries(registry.todo, liveSessionsByKey, { shouldPreserve });
+    if (!res.changed) return false;
+    if (Object.keys(res.map).length > 0) registry.todo = res.map;
+    else delete registry.todo;
+    publishRegistry({ persist: diskLoaded || !storage });
+    return true;
+  }
+
   function setWorkspaceCollapsed(workspaceKey, collapsed) {
     adoptFromShared();
     const entry = registry.workspaces[workspaceKey];
@@ -668,6 +729,12 @@ export function createWorkspaceRegistry(host = {}, storage = null) {
     getDismissedDone,
     dismissDoneSessions,
     pruneDismissedDone,
+    getTodo,
+    hasTodo,
+    addTodo,
+    removeTodo,
+    toggleTodo,
+    reconcileTodo,
     setWorkspaceCollapsed,
     setBranchCollapsed,
     setUiCollapsed,

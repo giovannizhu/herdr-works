@@ -444,4 +444,22 @@ describe("Drag Runtime — region geometry and previews", () => {
     assert.equal(sidebar.preview({ tabId: "tab-solo" }), null);
     paneB.cancel("test");
   });
+
+  it("isolates dock and sidebar consumeHandoff channels over the single dragCommit key", async () => {
+    const world = makeWorld();
+    const { paneB, sidebar, dock } = mountArbor(world);
+    sidebar.geometry({ todoBounds: { x: 0, y: 80, width: 272, height: 60 }, treeBounds: { x: 0, y: 140, width: 272, height: 620 } });
+
+    // A pane -> sidebar detach commit belongs to dock; sidebar ignores it without clearing dragCommit.
+    paneB.press({ position: { x: 900, y: 65 } }, { source: paneSource("pB", "tB") });
+    paneB.move(left(140, 300));
+    assert.equal(paneB.release({ position: { x: 140, y: 300 } }).outcome, "handed-off");
+    const sidebarSeen = [];
+    assert.equal(sidebar.consumeHandoff(createFakeCx(), (c) => sidebarSeen.push(c)), false);
+    assert.deepEqual(sidebarSeen, []);
+    assert.ok(world.shared.get(DRAG_COMMIT_KEY)?.commitId);
+    const { fresh } = await consume(dock);
+    assert.equal(fresh, true);
+    assert.equal(world.shared.get(DRAG_COMMIT_KEY), null);
+  });
 });

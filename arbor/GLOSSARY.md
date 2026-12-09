@@ -67,6 +67,11 @@ Acknowledging one `Needs you` or `Done` Session without handling it. The mark re
 _Owner_: `core/session-read.js` (mirrored in arbor-sidebar, arbor-pane, arbor-status)
 _Avoid_: Dismiss, acknowledge, seen flag
 
+**To-Do**:
+An optional, self-hiding personal follow-up queue of live Sessions placed between the Inbox and the Workspace tree—orthogonal to Inbox, Mark as read, Agent Status, and Pinned Items ([ADR 0016](docs/adr/0016-orthogonal-todo-queue-over-manual-unread.md)). Users add or remove a Session manually via right-click or drag, and an entry clears automatically once its agent's status progresses (entering `working` or a new turn from `idle`/`done`, leaving `blocked`, or ending a `working` turn—never merely from viewing a `done` Session into `idle`) or when the Session closes, keeping To-Do distinct from a permanent Pinned Item.
+_Owner_: `mods/arbor-sidebar/core/session-todo.js` (membership predicates in `core/todo-membership.js`, mirrored in arbor-sidebar, arbor-dock, arbor-pane)
+_Avoid_: Unread workspace, manual unread, reminder pin
+
 **Focus Dock**:
 The cross-directory attention bar above the terminal area ([ADR 0002](docs/adr/0002-decouple-spatial-tree-and-focus-dock.md), [ADR 0013](docs/adr/0013-borderless-flush-focus-dock-and-single-pane-fusion.md)) rendered as full-height, borderless flush tabs (`38px` Single-Row, M1 full-width `38 / 70 / 102px` Multi-Row where Row 1 shares width with `< >` and `Files / Changes`, Rows 2+ span full dock width, and rows with `>= 3` tabs fill edge-to-edge right up to `+`) using pure Variant A Bottom-Rail Hierarchy (untinted `chrome` surface with inset `4px` `2px` soft Workspace Accent bottom rail on inactive tabs, seamless `theme().background` + full-width `100%` bottom bar on the focused tab, zero leading dot and zero background tint/glow), a zero-jitter trailing status/`×` slot, and a leading `< >` Session navigation cluster (Back/Forward history, right-click recent-session popup, and MRU Quick-Switcher)—holding manually ordered Pinned Items on the left and Dock Tabs on the right, followed by a quiet strip-end `+` quick-launch button.
 _Avoid_: Space tab bar, breadcrumb bar

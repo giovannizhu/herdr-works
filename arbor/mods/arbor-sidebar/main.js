@@ -29,6 +29,7 @@ import { createNarrowRailState, releaseNarrowRail, renderNarrowRail } from "./na
 import { initSwitcherOverlay, releaseSwitcherOverlay } from "./switcher-dialog.js";
 import { createRevealState, scheduleReveal, scrollRevealIntoView } from "./sidebar-reveal.js";
 import { createInboxHoverState, renderSidebarInbox } from "./sidebar-inbox.js";
+import { createTodoHoverState, renderSidebarTodo, renderSidebarTodoRemoveBanner } from "./sidebar-todo.js";
 import { resolveSettingsActiveTab } from "./settings-dialog.js";
 import { renderEmptyTree, renderMachineHeader, renderTreeNodes } from "./sidebar-tree.js";
 import { SPACE, TYPE } from "./core/scale.js";
@@ -54,6 +55,7 @@ export default class ArborSidebar extends View {
     const guardPorts = viewGuardPorts(cx);
     this.sessionRowState = createSessionRowState(guardPorts);
     this.inboxHoverState = createInboxHoverState();
+    this.todoHoverState = createTodoHoverState();
     this.railState = createNarrowRailState();
     this.revealState = createRevealState();
     this.wsClickToken = 0;
@@ -385,8 +387,20 @@ export default class ArborSidebar extends View {
   renderInbox(t, vm) {
     return renderSidebarInbox(t, vm, {
       controller: this.controller,
+      herdr,
       hoverState: this.inboxHoverState,
       locale: vm.locale ?? DEFAULT_LOCALE,
+    });
+  }
+
+  renderTodo(t, vm) {
+    return renderSidebarTodo(t, vm, {
+      view: this,
+      controller: this.controller,
+      herdr,
+      hoverState: this.todoHoverState,
+      locale: vm.locale ?? DEFAULT_LOCALE,
+      todoPreview: this.todoPreview ?? null,
     });
   }
 
@@ -452,6 +466,7 @@ export default class ArborSidebar extends View {
 
     const vm = this.controller.sync(snap);
     const locale = vm.locale ?? DEFAULT_LOCALE;
+    sidebarDrag.consumeSidebarDragHandoff(this, cx);
     this.syncSystemChrome(snap);
     if (this.persistenceDirty) {
       this.scheduleFlush(cx);
@@ -481,6 +496,14 @@ export default class ArborSidebar extends View {
     }
 
     this.sidebarDropRendered = false;
+    const todoPreview = sidebarDrag.readSidebarTodoPreview(this, locale);
+    this.todoPreview = todoPreview;
+    const showTodoSurface = Boolean(vm.todo.visible || todoPreview.addTarget.visible);
+    this.todoSurfaceVisible = showTodoSurface;
+    if (!showTodoSurface) {
+      sidebarDrag.recordSidebarTodoBounds(this, null);
+    }
+
     const treeCtx = {
       view: this,
       controller: this.controller,
@@ -497,11 +520,16 @@ export default class ArborSidebar extends View {
         treeRows.push(...renderTreeNodes(t, machine.nodes, treeRows.length, treeCtx));
       }
     });
+
     const fallbackSidebarDrop = !this.sidebarDropRendered
       ? (this.dragRuntime?.preview({ tabId: null, locale }) ?? null)
       : null;
     if (fallbackSidebarDrop) {
       treeRows.unshift(renderSidebarDetachDropBanner(t, fallbackSidebarDrop, 6, locale));
+    }
+    const todoRemoveBanner = renderSidebarTodoRemoveBanner(t, todoPreview.removeTarget, locale);
+    if (todoRemoveBanner) {
+      treeRows.unshift(todoRemoveBanner);
     }
     scrollRevealIntoView(this.revealState, this.scroll, cx);
 
@@ -512,9 +540,11 @@ export default class ArborSidebar extends View {
         .min_h(0)
         .bg(t.chrome)
         .text_size(TYPE.md)
-        .on_mouse_move((e) => sidebarDrag.recordSidebarTreeBounds(this, e?.bounds))
+        .on_size_change((sz) => sidebarDrag.recordSidebarRootBounds(this, sz))
+        .on_mouse_move((e) => sidebarDrag.recordSidebarRootBounds(this, e?.bounds))
         .child(this.renderHeader(t, vm, win))
         .when(vm.inbox.visible, (el) => el.child(this.renderInbox(t, vm)))
+        .when(showTodoSurface, (el) => el.child(this.renderTodo(t, vm)))
         .child(
           v_flex()
             .id("arbor-tree")

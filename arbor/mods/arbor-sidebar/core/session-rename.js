@@ -24,6 +24,9 @@ import {
   mergeTitleOverrideMaps,
   resumeTitleKey,
 } from "./session-titles.js";
+import { isSplitPaneKind } from "./todo-membership.js";
+
+export { isSplitPaneKind };
 
 const NATIVE_TIMEOUT_MS = 5000;
 
@@ -35,11 +38,6 @@ export const SESSION_MENU_LAYOUT = Object.freeze({
   ROW_GAP: 2,
   SEPARATOR_HEIGHT: 9,
 });
-
-/** True for expanded Split Pane child rows (both `"split-pane"` and legacy `"split-agent"`). */
-export function isSplitPaneKind(kind) {
-  return kind === "split-pane" || kind === "split-agent";
-}
 
 /** Trim and flatten a user-typed title; "" means reset to automatic. */
 export function normalizeTitleInput(raw) {

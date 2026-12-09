@@ -345,6 +345,8 @@ export const ZH_TW_LOCALE = Object.freeze({
   "drag.action.pinWorkspace": "釘選工作區",
   "drag.action.promotePin": "提升並釘選",
   "drag.action.promoteSession": "提升為工作階段",
+  "drag.action.todoAdd": "加入待辦",
+  "drag.action.todoRemove": "移出待辦",
   "drag.disabled.sameMachine": "僅限同一主機",
   "drag.disabled.sameWorkspace": "僅限同一工作區",
 
@@ -474,6 +476,10 @@ export const ZH_TW_LOCALE = Object.freeze({
   "sidebar.drop.unpinHere": "拖放至此以取消釘選",
   "sidebar.drop.detachPending": "拖入側邊欄即可分離",
   "sidebar.drop.detachArmed": "放開即分離為工作階段",
+  "sidebar.drop.todoAddPending": "拖放至此加入待辦",
+  "sidebar.drop.todoAddArmed": "放開以加入待辦",
+  "sidebar.drop.todoRemovePending": "拖入目錄樹移出待辦",
+  "sidebar.drop.todoRemoveArmed": "放開以移出待辦",
   "sidebar.childTerminal.defaultTitle": "子終端機",
   "sidebar.childTerminal.show.one": "顯示 {count} 個子終端機",
   "sidebar.childTerminal.show.other": "顯示 {count} 個子終端機",
@@ -505,6 +511,12 @@ export const ZH_TW_LOCALE = Object.freeze({
   "inbox.tier.working": "執行中",
   "inbox.tier.done": "已完成",
   "inbox.tier.idle": "閒置",
+
+  // To-Do follow-up queue
+  "todo.title": "待辦",
+  "todo.countTooltip.one": "{count} 個待辦工作階段",
+  "todo.countTooltip.other": "{count} 個待辦工作階段",
+  "todo.removeTooltip": "移出待辦",
 
   // Narrow Rail
   "rail.action.expandSidebar": "展開側邊欄",
@@ -544,6 +556,8 @@ export const ZH_TW_LOCALE = Object.freeze({
   "menu.session.splitRight": "向右分割",
   "menu.session.splitDown": "向下分割",
   "menu.session.markRead": "標為已讀",
+  "menu.session.addTodo": "加入待辦",
+  "menu.session.removeTodo": "移出待辦",
   "menu.session.restart": "重新啟動 agent",
   "menu.session.restarting": "正在重新啟動…",
   "menu.session.restartUnresolved": "沒有可恢復的對話",

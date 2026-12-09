@@ -3,9 +3,9 @@
 // [Search] / [Folder+]). No letter avatars: identity is the Workspace Accent bracket, the
 // program icon, and the status cue.
 //
-// Stream, top to bottom: uncollapsed Inbox pucks (only when non-empty), then Active + pinned
-// Workspaces under machine headers (multi-machine only), each a 2.5px accent bracket of 1-click
-// Session pucks and a `+` launch puck. Unpinned Dormant Workspaces are a footer count.
+// Stream, top to bottom: uncollapsed Inbox pucks (when non-empty), To-Do pucks (when non-empty),
+// then Active + pinned Workspaces under machine headers (multi-machine only), each a 2.5px accent
+// bracket of 1-click Session pucks and a `+` launch puck. Unpinned Dormant Workspaces are a footer count.
 //
 // Zero cards: hovering a puck shows only a one-line native tooltip (Session title · status).
 
@@ -19,6 +19,7 @@ import { isAttentionStatus, statusToken } from "./core/agent-status.js";
 import { hexAlpha } from "./core/color.js";
 import { DEFAULT_LOCALE, createTranslator } from "./core/i18n.js";
 import { railDormantButton } from "./core/rail.js";
+import { TODO_ROW_HEIGHT_PX, formatTodoCountTooltip } from "./core/session-todo.js";
 import { RADIUS, SPACE, TYPE, readyInk } from "./core/scale.js";
 
 const stop = (_e, cx) => cx.stop_propagation();
@@ -288,6 +289,41 @@ function inboxPuck(t, ctx, puck) {
   return el.tooltip(puckTooltip(puck, ctx.tr));
 }
 
+function todoPuck(t, ctx, puck) {
+  const { controller, herdr, rail } = ctx;
+  const g = ctx.geo;
+  const cue = statusCue(t, puck.status, rail.compact);
+  const el = h_flex()
+    .id(`arbor-rail-${puck.id}`)
+    .w(g.col)
+    .h(TODO_ROW_HEIGHT_PX)
+    .px(g.inboxPx)
+    .flex_none()
+    .rounded(RADIUS.md)
+    .border(1)
+    .items_center()
+    .justify_between()
+    .cursor_pointer()
+    .border_color(puck.focused ? t.border : "#00000000")
+    .when(puck.focused, (e) => e.bg(t.selected))
+    .when(!puck.focused, (e) => e.hover((s) => s.bg(t.hover)))
+    .on_mouse_down("left", stop)
+    .on_mouse_down("right", (e, cx) => {
+      cx.stop_propagation();
+      openSessionMenuOverlay(herdr, { ...puck.item, key: puck.sessionKey }, e.position, { origin: "rail" });
+    })
+    .on_click(clickStop(() => controller.focusSession(puck.item)))
+    .child(
+      h_flex()
+        .gap(rail.compact ? SPACE.s1 : SPACE.s2)
+        .items_center()
+        .child(div().size(g.sq).rounded(ACCENT_SWATCH_RADIUS).flex_none().bg(resolveAccentHex(puck.accentKey, t)))
+        .child(programIcon(puck.program, g.inboxIcon, puck.focused ? t.foreground : t.muted)),
+    )
+    .when(Boolean(cue), (e) => e.child(cue));
+  return el.tooltip(puckTooltip(puck, ctx.tr));
+}
+
 // ---- Sections -------------------------------------------------------------------------------
 
 function iconButton(t, { id, icon, w, h, iconSize, radius = RADIUS.md, tooltip, framed = false, onClick }) {
@@ -430,6 +466,62 @@ function renderInbox(t, ctx) {
     .children(inbox.pucks.map((puck) => inboxPuck(t, ctx, puck)));
 }
 
+function renderTodo(t, ctx) {
+  const { rail, locale, tr } = ctx;
+  const todo = rail.todo;
+  if (!todo) return null;
+  const countTip = formatTodoCountTooltip(todo.count, locale);
+  const head = rail.compact
+    ? h_flex()
+        .h(18)
+        .w_full()
+        .px(SPACE.s1)
+        .gap(SPACE.s1)
+        .flex_none()
+        .items_center()
+        .justify_between()
+        .tooltip(countTip)
+        .child(svg("mods/workspace-chrome/circle-check.svg").size(10).flex_none().text_color(t.accent))
+        .child(div().text_size(TYPE.xs).font_semibold().text_color(t.accent).child(String(todo.count)))
+    : h_flex()
+        .h(18)
+        .w_full()
+        .px(SPACE.s1)
+        .gap(SPACE.s1)
+        .flex_none()
+        .items_center()
+        .justify_between()
+        .child(div().min_w(0).truncate().text_size(TYPE.xs).font_bold().text_color(t.dim).child(tr("todo.title").toUpperCase()))
+        .child(
+          div()
+            .px(SPACE.s1)
+            .h(14)
+            .rounded(RADIUS.pill)
+            .bg(hexAlpha(t.accent, "22"))
+            .flex()
+            .items_center()
+            .justify_center()
+            .flex_none()
+            .text_size(TYPE.xs)
+            .font_semibold()
+            .text_color(t.accent)
+            .tooltip(countTip)
+            .child(String(todo.count)),
+        );
+  return v_flex()
+    .id("arbor-rail-todo")
+    .w(ctx.geo.col)
+    .gap(SPACE.s1)
+    .pb(SPACE.s3)
+    .mb(SPACE.s2)
+    .flex_none()
+    .items_center()
+    .border_b(1)
+    .border_color(t.border)
+    .child(head)
+    .children(todo.pucks.map((puck) => todoPuck(t, ctx, puck)));
+}
+
 function renderMachineHeader(t, ctx, machine, isFirst) {
   const { rail, controller, tr } = ctx;
   const ok = readyInk(t);
@@ -519,6 +611,8 @@ function renderStream(t, ctx) {
   const rows = [];
   const inbox = renderInbox(t, ctx);
   if (inbox) rows.push(inbox);
+  const todo = renderTodo(t, ctx);
+  if (todo) rows.push(todo);
   rail.machines.forEach((machine, idx) => {
     if (rail.showMachineHeaders) rows.push(renderMachineHeader(t, ctx, machine, idx === 0));
     const active = machine.workspaces.filter((ws) => !ws.dormant);

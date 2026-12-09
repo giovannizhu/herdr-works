@@ -347,6 +347,8 @@ export const ES_LOCALE = Object.freeze({
   "drag.action.pinWorkspace": "Fijar espacio",
   "drag.action.promotePin": "Promover y fijar",
   "drag.action.promoteSession": "Promover a sesión",
+  "drag.action.todoAdd": "Añadir a Pendientes",
+  "drag.action.todoRemove": "Quitar de Pendientes",
   "drag.disabled.sameMachine": "Solo en el mismo equipo",
   "drag.disabled.sameWorkspace": "Solo en el mismo espacio",
 
@@ -476,6 +478,10 @@ export const ES_LOCALE = Object.freeze({
   "sidebar.drop.unpinHere": "Suelta aquí para desfijar",
   "sidebar.drop.detachPending": "Suelta en la barra para separar",
   "sidebar.drop.detachArmed": "Suelta para separar",
+  "sidebar.drop.todoAddPending": "Suelta aquí para añadir a Pendientes",
+  "sidebar.drop.todoAddArmed": "Suelta para añadir a Pendientes",
+  "sidebar.drop.todoRemovePending": "Suelta en el árbol para quitar de Pendientes",
+  "sidebar.drop.todoRemoveArmed": "Suelta para quitar de Pendientes",
   "sidebar.childTerminal.defaultTitle": "Terminal secundaria",
   "sidebar.childTerminal.show.one": "Mostrar {count} terminal secundaria",
   "sidebar.childTerminal.show.other": "Mostrar {count} terminales secundarias",
@@ -507,6 +513,12 @@ export const ES_LOCALE = Object.freeze({
   "inbox.tier.working": "trabajando",
   "inbox.tier.done": "listo",
   "inbox.tier.idle": "en reposo",
+
+  // To-Do follow-up queue
+  "todo.title": "Pendientes",
+  "todo.countTooltip.one": "{count} sesión en Pendientes",
+  "todo.countTooltip.other": "{count} sesiones en Pendientes",
+  "todo.removeTooltip": "Quitar de Pendientes",
 
   // Narrow Rail
   "rail.action.expandSidebar": "Expandir barra lateral",
@@ -546,6 +558,8 @@ export const ES_LOCALE = Object.freeze({
   "menu.session.splitRight": "Dividir a la derecha",
   "menu.session.splitDown": "Dividir abajo",
   "menu.session.markRead": "Marcar como leído",
+  "menu.session.addTodo": "Añadir a Pendientes",
+  "menu.session.removeTodo": "Quitar de Pendientes",
   "menu.session.restart": "Reiniciar agente",
   "menu.session.restarting": "Reiniciando…",
   "menu.session.restartUnresolved": "Nada que reanudar",

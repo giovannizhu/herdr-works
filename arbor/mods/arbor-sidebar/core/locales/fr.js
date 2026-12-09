@@ -348,6 +348,8 @@ export const FR_LOCALE = Object.freeze({
   "drag.action.pinWorkspace": "Épingler l’espace",
   "drag.action.promotePin": "Promouvoir et épingler",
   "drag.action.promoteSession": "Promouvoir en session",
+  "drag.action.todoAdd": "Ajouter à À faire",
+  "drag.action.todoRemove": "Retirer de À faire",
   "drag.disabled.sameMachine": "Même machine uniquement",
   "drag.disabled.sameWorkspace": "Même espace uniquement",
 
@@ -477,6 +479,10 @@ export const FR_LOCALE = Object.freeze({
   "sidebar.drop.unpinHere": "Déposer ici pour désépingler",
   "sidebar.drop.detachPending": "Déposer dans la barre pour détacher",
   "sidebar.drop.detachArmed": "Relâcher pour détacher",
+  "sidebar.drop.todoAddPending": "Déposer ici pour ajouter à À faire",
+  "sidebar.drop.todoAddArmed": "Relâcher pour ajouter à À faire",
+  "sidebar.drop.todoRemovePending": "Déposer dans l'arbre pour retirer de À faire",
+  "sidebar.drop.todoRemoveArmed": "Relâcher pour retirer de À faire",
   "sidebar.childTerminal.defaultTitle": "Terminal enfant",
   "sidebar.childTerminal.show.one": "Afficher {count} terminal enfant",
   "sidebar.childTerminal.show.other": "Afficher {count} terminaux enfants",
@@ -508,6 +514,12 @@ export const FR_LOCALE = Object.freeze({
   "inbox.tier.working": "en cours",
   "inbox.tier.done": "terminé",
   "inbox.tier.idle": "inactif",
+
+  // To-Do follow-up queue
+  "todo.title": "À faire",
+  "todo.countTooltip.one": "{count} session à faire",
+  "todo.countTooltip.other": "{count} sessions à faire",
+  "todo.removeTooltip": "Retirer de À faire",
 
   // Narrow Rail
   "rail.action.expandSidebar": "Déplier la barre latérale",
@@ -547,6 +559,8 @@ export const FR_LOCALE = Object.freeze({
   "menu.session.splitRight": "Diviser à droite",
   "menu.session.splitDown": "Diviser en bas",
   "menu.session.markRead": "Marquer comme lu",
+  "menu.session.addTodo": "Ajouter à À faire",
+  "menu.session.removeTodo": "Retirer de À faire",
   "menu.session.restart": "Redémarrer l’agent",
   "menu.session.restarting": "Redémarrage…",
   "menu.session.restartUnresolved": "Rien à reprendre",

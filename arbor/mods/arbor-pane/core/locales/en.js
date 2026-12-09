@@ -346,6 +346,8 @@ export const EN_LOCALE = Object.freeze({
   "drag.action.pinWorkspace": "Pin Workspace",
   "drag.action.promotePin": "Promote & Pin",
   "drag.action.promoteSession": "Promote to Session",
+  "drag.action.todoAdd": "Add to To-Do",
+  "drag.action.todoRemove": "Remove from To-Do",
   "drag.disabled.sameMachine": "Same machine only",
   "drag.disabled.sameWorkspace": "Same Workspace only",
 
@@ -475,6 +477,10 @@ export const EN_LOCALE = Object.freeze({
   "sidebar.drop.unpinHere": "Drop here to unpin",
   "sidebar.drop.detachPending": "Drop in sidebar to detach",
   "sidebar.drop.detachArmed": "Release to detach",
+  "sidebar.drop.todoAddPending": "Drop here to add to To-Do",
+  "sidebar.drop.todoAddArmed": "Release to add to To-Do",
+  "sidebar.drop.todoRemovePending": "Drop in tree to remove from To-Do",
+  "sidebar.drop.todoRemoveArmed": "Release to remove from To-Do",
   "sidebar.childTerminal.defaultTitle": "Child terminal",
   "sidebar.childTerminal.show.one": "Show {count} child terminal",
   "sidebar.childTerminal.show.other": "Show {count} child terminals",
@@ -506,6 +512,12 @@ export const EN_LOCALE = Object.freeze({
   "inbox.tier.working": "working",
   "inbox.tier.done": "done",
   "inbox.tier.idle": "idle",
+
+  // To-Do follow-up queue
+  "todo.title": "To-Do",
+  "todo.countTooltip.one": "{count} session in To-Do",
+  "todo.countTooltip.other": "{count} sessions in To-Do",
+  "todo.removeTooltip": "Remove from To-Do",
 
   // Narrow Rail
   "rail.action.expandSidebar": "Expand sidebar",
@@ -545,6 +557,8 @@ export const EN_LOCALE = Object.freeze({
   "menu.session.splitRight": "Split right",
   "menu.session.splitDown": "Split down",
   "menu.session.markRead": "Mark as read",
+  "menu.session.addTodo": "Add to To-Do",
+  "menu.session.removeTodo": "Remove from To-Do",
   "menu.session.restart": "Restart agent",
   "menu.session.restarting": "Restarting…",
   "menu.session.restartUnresolved": "Nothing to resume",

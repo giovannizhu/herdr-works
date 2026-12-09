@@ -346,6 +346,8 @@ export const KO_LOCALE = Object.freeze({
   "drag.action.pinWorkspace": "워크스페이스 고정",
   "drag.action.promotePin": "승격 및 고정",
   "drag.action.promoteSession": "세션으로 승격",
+  "drag.action.todoAdd": "할 일에 추가",
+  "drag.action.todoRemove": "할 일에서 제거",
   "drag.disabled.sameMachine": "같은 머신에서만 가능",
   "drag.disabled.sameWorkspace": "같은 워크스페이스에서만 가능",
 
@@ -475,6 +477,10 @@ export const KO_LOCALE = Object.freeze({
   "sidebar.drop.unpinHere": "여기에 놓아 고정 해제",
   "sidebar.drop.detachPending": "사이드바에 놓아 분리",
   "sidebar.drop.detachArmed": "놓으면 세션으로 분리",
+  "sidebar.drop.todoAddPending": "여기에 놓아 할 일에 추가",
+  "sidebar.drop.todoAddArmed": "놓으면 할 일에 추가",
+  "sidebar.drop.todoRemovePending": "트리에 놓아 할 일에서 제거",
+  "sidebar.drop.todoRemoveArmed": "놓으면 할 일에서 제거",
   "sidebar.childTerminal.defaultTitle": "하위 터미널",
   "sidebar.childTerminal.show.one": "하위 터미널 {count}개 표시",
   "sidebar.childTerminal.show.other": "하위 터미널 {count}개 표시",
@@ -506,6 +512,12 @@ export const KO_LOCALE = Object.freeze({
   "inbox.tier.working": "작업 중",
   "inbox.tier.done": "완료",
   "inbox.tier.idle": "유휴",
+
+  // To-Do follow-up queue
+  "todo.title": "할 일",
+  "todo.countTooltip.one": "할 일 세션 {count}개",
+  "todo.countTooltip.other": "할 일 세션 {count}개",
+  "todo.removeTooltip": "할 일에서 제거",
 
   // Narrow Rail
   "rail.action.expandSidebar": "사이드바 펼치기",
@@ -545,6 +557,8 @@ export const KO_LOCALE = Object.freeze({
   "menu.session.splitRight": "오른쪽으로 분할",
   "menu.session.splitDown": "아래로 분할",
   "menu.session.markRead": "읽음으로 표시",
+  "menu.session.addTodo": "할 일에 추가",
+  "menu.session.removeTodo": "할 일에서 제거",
   "menu.session.restart": "에이전트 다시 시작",
   "menu.session.restarting": "다시 시작 중…",
   "menu.session.restartUnresolved": "재개할 대화 없음",
