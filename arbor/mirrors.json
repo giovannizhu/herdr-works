@@ -33,6 +33,7 @@
     {"file": "core/system-chrome.js", "mods": ["arbor-sidebar", "arbor-status"]},
     {"file": "core/telemetry-hub.js", "mods": ["arbor-pane", "arbor-status"]},
     {"file": "core/telemetry-row.js", "mods": ["arbor-pane", "arbor-status"]},
+    {"file": "core/todo-membership.js", "mods": ["arbor-sidebar", "arbor-dock", "arbor-pane"]},
     {"file": "core/viewport.js", "mods": ["arbor-sidebar", "arbor-dock", "arbor-toast", "arbor-pane"]}
   ]
 }

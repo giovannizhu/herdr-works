@@ -7,6 +7,7 @@
 
 import { DEFAULT_LOCALE, normalizeLocale, readSharedLocale, t } from "./i18n.js";
 import { buildPeekOverlaySpec } from "./peek-spec.js";
+import { hasTodoEntry } from "./todo-membership.js";
 import { readViewportSize } from "./viewport.js";
 
 export const DRAG_SHARED_KEY = "herdr-works.arbor.drag";
@@ -22,12 +23,15 @@ const ZONE_GUIDE_GAP_PX = 4;
 
 const DOCK_CONTEXT_KEY = "herdr-works.arbor.dockContext";
 const CANOPY_KEY = "herdr-works.arbor.canopy";
+const REGISTRY_SHARED_KEY = "herdr-works.arbor.registry";
 const DEFAULT_POLL_MS = 25;
 const DEFAULT_PARK_TIMEOUT_MS = 1500;
 const DEFAULT_KEEP_TIMEOUT_MS = 1500;
 const DEFAULT_FOCUS_TIMEOUT_MS = 300;
 const OVERLAP_TOLERANCE_PX = 4;
 const EMPTY_PIN_LANDING_MAX_PX = 120;
+const TODO_STRIP_FALLBACK_HEIGHT_PX = 38;
+const SIDEBAR_TODO_ACTIONS = new Set(["todo-add", "todo-remove"]);
 
 const ZONE_LABEL_KEYS = Object.freeze({
   left: "drag.zone.left",
@@ -50,6 +54,8 @@ const ACTION_LABEL_KEYS = Object.freeze({
   "detach-recent": "drag.action.detachRecent",
   "detach-sidebar": "drag.action.detachRecent",
   "pin-item": "drag.action.pinSession",
+  "todo-add": "drag.action.todoAdd",
+  "todo-remove": "drag.action.todoRemove",
 });
 
 function zoneLabel(zone, locale = DEFAULT_LOCALE) {
@@ -163,11 +169,35 @@ function isPointInRect(point, rect, pad = 0) {
   );
 }
 
+function createRectSlot() {
+  let rect = null;
+  return {
+    record(bounds, zoom = 1) {
+      if (bounds === null) {
+        rect = null;
+        return null;
+      }
+      const norm = normalizeRect(bounds, zoom);
+      if (!norm) return null;
+      rect = norm;
+      return { ...rect };
+    },
+    get() {
+      return rect ? { ...rect } : null;
+    },
+    clear() {
+      rect = null;
+    },
+  };
+}
+
 function createDragGeometryRegistry() {
   const headers = new Map();
   let dockBounds = null;
   let dockLayout = null;
-  let sidebarBounds = null;
+  const sidebarSlot = createRectSlot();
+  const todoSlot = createRectSlot();
+  const treeSlot = createRectSlot();
 
   function recordPaneHeader(paneId, bounds, options = {}) {
     if (!paneId) return null;
@@ -267,26 +297,13 @@ function createDragGeometryRegistry() {
     };
   }
 
-  function recordSidebarBounds(bounds, zoom = 1) {
-    if (bounds === null) {
-      sidebarBounds = null;
-      return null;
-    }
-    const norm = normalizeRect(bounds, zoom);
-    if (!norm) return null;
-    sidebarBounds = norm;
-    return { ...sidebarBounds };
-  }
-
-  function getSidebarBounds() {
-    return sidebarBounds ? { ...sidebarBounds } : null;
-  }
-
   function clear() {
     headers.clear();
     dockBounds = null;
     dockLayout = null;
-    sidebarBounds = null;
+    sidebarSlot.clear();
+    todoSlot.clear();
+    treeSlot.clear();
   }
 
   return {
@@ -297,8 +314,12 @@ function createDragGeometryRegistry() {
     getDockBounds,
     recordDockLayout,
     getDockLayout,
-    recordSidebarBounds,
-    getSidebarBounds,
+    recordSidebarBounds: sidebarSlot.record,
+    getSidebarBounds: sidebarSlot.get,
+    recordTodoBounds: todoSlot.record,
+    getTodoBounds: todoSlot.get,
+    recordTreeBounds: treeSlot.record,
+    getTreeBounds: treeSlot.get,
     clear,
   };
 }
@@ -309,7 +330,11 @@ function acquireDragGeometryRegistry(root = globalThis) {
   if (
     !existing ||
     typeof existing.recordSidebarBounds !== "function" ||
-    typeof existing.getSidebarBounds !== "function"
+    typeof existing.getSidebarBounds !== "function" ||
+    typeof existing.recordTodoBounds !== "function" ||
+    typeof existing.getTodoBounds !== "function" ||
+    typeof existing.recordTreeBounds !== "function" ||
+    typeof existing.getTreeBounds !== "function"
   ) {
     const next = createDragGeometryRegistry();
     if (existing) {
@@ -317,6 +342,12 @@ function acquireDragGeometryRegistry(root = globalThis) {
       if (prevDockBounds) next.recordDockBounds(prevDockBounds, 1);
       const prevDockLayout = existing.getDockLayout?.();
       if (prevDockLayout) next.recordDockLayout(prevDockLayout);
+      const prevSidebarBounds = existing.getSidebarBounds?.();
+      if (prevSidebarBounds) next.recordSidebarBounds(prevSidebarBounds, 1);
+      const prevTodoBounds = existing.getTodoBounds?.();
+      if (prevTodoBounds) next.recordTodoBounds(prevTodoBounds, 1);
+      const prevTreeBounds = existing.getTreeBounds?.();
+      if (prevTreeBounds) next.recordTreeBounds(prevTreeBounds, 1);
       const prevHeaders = existing.getPaneHeaders?.();
       if (prevHeaders instanceof Map) {
         for (const [paneId, entry] of prevHeaders.entries()) {
@@ -413,12 +444,26 @@ function publishDockGeometryShared(host, dockBounds, dockLayout, prevJson = null
   return { changed: true, json: serialized };
 }
 
-function publishSidebarGeometryShared(host, sidebarBounds, prevJson = null) {
+function publishSidebarGeometryShared(
+  host,
+  sidebarBounds,
+  prevJson = null,
+  { todoBounds = null, treeBounds = null } = {},
+) {
   if (!host || typeof host.setShared !== "function") {
     return { changed: false, json: prevJson };
   }
   const roundedBounds = roundRectInt(sidebarBounds);
-  const nextPayload = roundedBounds ? { sidebarBounds: roundedBounds } : null;
+  const roundedTodo = roundRectInt(todoBounds);
+  const roundedTree = roundRectInt(treeBounds);
+  const nextPayload =
+    roundedBounds || roundedTodo || roundedTree
+      ? {
+          ...(roundedBounds ? { sidebarBounds: roundedBounds } : {}),
+          ...(roundedTodo ? { todoBounds: roundedTodo } : {}),
+          ...(roundedTree ? { treeBounds: roundedTree } : {}),
+        }
+      : null;
   const serialized = JSON.stringify(nextPayload);
   const baseline =
     typeof prevJson === "string"
@@ -770,17 +815,19 @@ function isEligibleDragSource(source) {
 function buildSidebarDragSource(item) {
   if (!item || typeof item !== "object") return null;
 
-  if (item.kind === "session") {
-    if (!item.tabId) return null;
+  if (item.kind === "session" || item.kind === "todo-item") {
+    const tabId = item.tabId ?? (item.kind === "todo-item" ? item.sessionKey : null);
+    if (!tabId) return null;
     const paneCount = Number.isFinite(Number(item.paneCount))
       ? Math.max(1, Number(item.paneCount))
       : 1;
+    const todoOrigin = item.kind === "todo-item" || Boolean(item.todoOrigin);
     return {
       kind: "session",
       origin: "sidebar",
-      tabId: item.tabId,
+      tabId,
       paneId: item.paneId ?? null,
-      terminal: item.terminal ?? item.agentAddress ?? null,
+      terminal: item.terminal ?? item.agentAddress ?? item.address ?? null,
       spaceId: item.spaceId ?? null,
       workspaceKey: item.workspaceKey ?? null,
       machine: item.machine ?? null,
@@ -788,6 +835,8 @@ function buildSidebarDragSource(item) {
       label: item.title ?? item.label ?? "",
       paneCount,
       pinned: Boolean(item.pinned),
+      ...(todoOrigin ? { todoOrigin: true } : {}),
+      ...(todoOrigin || item.inTodo ? { inTodo: true } : {}),
     };
   }
 
@@ -1035,6 +1084,84 @@ function hitTestDockZone({
     };
   }
 
+  return null;
+}
+
+function isSourceInTodo(source, host = null) {
+  if (!source || source.kind !== "session") return false;
+  if (source.todoOrigin === true || source.inTodo === true) return true;
+  return hasTodoEntry(host?.shared?.(REGISTRY_SHARED_KEY)?.todo, source);
+}
+
+function isEligibleTodoAddSource(source, host = null) {
+  if (!source || source.kind !== "session" || !source.tabId) return false;
+  if (source.origin !== "sidebar" && source.origin !== "dock") return false;
+  return !isSourceInTodo(source, host);
+}
+
+function isEligibleTodoRemoveSource(source) {
+  return Boolean(source && source.kind === "session" && source.tabId && source.todoOrigin === true);
+}
+
+function resolveEffectiveTodoDropRect({ todoBounds = null, treeBounds = null } = {}) {
+  if (todoBounds) return todoBounds;
+  if (!treeBounds) return null;
+  const h = Math.min(TODO_STRIP_FALLBACK_HEIGHT_PX, Math.max(1, treeBounds.height));
+  return {
+    x: treeBounds.x,
+    y: treeBounds.y,
+    width: treeBounds.width,
+    height: h,
+  };
+}
+
+function resolveEffectiveTodoRemoveRect({ todoBounds = null, treeBounds = null, sidebarBounds = null } = {}) {
+  if (treeBounds) return treeBounds;
+  if (!todoBounds || !sidebarBounds) return null;
+  const top = roundPx(todoBounds.y + todoBounds.height);
+  const bottom = roundPx(sidebarBounds.y + sidebarBounds.height);
+  if (bottom <= top) return null;
+  return {
+    x: sidebarBounds.x,
+    y: top,
+    width: sidebarBounds.width,
+    height: roundPx(bottom - top),
+  };
+}
+
+function hitTestSidebarTodoZone({
+  todoBounds = null,
+  treeBounds = null,
+  sidebarBounds = null,
+  pointer = null,
+  source = null,
+  host = null,
+  locale = DEFAULT_LOCALE,
+} = {}) {
+  if (!pointer || !source) return null;
+  if (isEligibleTodoAddSource(source, host)) {
+    const dropRect = resolveEffectiveTodoDropRect({ todoBounds, treeBounds });
+    if (dropRect && isPointInRect(pointer, dropRect)) {
+      return {
+        targetRegion: "sidebar",
+        targetTabId: source.tabId,
+        action: "todo-add",
+        label: actionLabel("todo-add", locale, source.kind),
+      };
+    }
+    return null;
+  }
+  if (isEligibleTodoRemoveSource(source)) {
+    const removeRect = resolveEffectiveTodoRemoveRect({ todoBounds, treeBounds, sidebarBounds });
+    if (removeRect && isPointInRect(pointer, removeRect) && !(todoBounds && isPointInRect(pointer, todoBounds))) {
+      return {
+        targetRegion: "sidebar",
+        targetTabId: source.tabId,
+        action: "todo-remove",
+        label: actionLabel("todo-remove", locale, source.kind),
+      };
+    }
+  }
   return null;
 }
 
@@ -1486,6 +1613,8 @@ function createDropEngine(host = {}, options = {}) {
   }
 
   function buildIdleDragPayload(drag, locale = DEFAULT_LOCALE) {
+    const inTodo = isSourceInTodo(drag.source, host);
+    const todoAddEligible = isEligibleTodoAddSource(drag.source, host);
     return {
       active: true,
       dragId: drag.dragId,
@@ -1500,6 +1629,9 @@ function createDropEngine(host = {}, options = {}) {
         workspaceKey: drag.source.workspaceKey ?? null,
         machine: drag.source.machine ?? null,
         label: drag.source.label ?? "",
+        ...(drag.source.todoOrigin ? { todoOrigin: true } : {}),
+        ...(inTodo ? { inTodo: true } : {}),
+        ...(todoAddEligible ? { todoAddEligible: true } : {}),
       },
       targetRegion: "none",
       targetPane: null,
@@ -1541,6 +1673,8 @@ function createDropEngine(host = {}, options = {}) {
       paneCount: Number.isFinite(Number(source.paneCount)) ? Number(source.paneCount) : 1,
       pinned: Boolean(source.pinned),
       sourceZone: source.sourceZone ?? null,
+      todoOrigin: Boolean(source.todoOrigin),
+      inTodo: Boolean(source.inTodo),
     };
     activeDrag = {
       dragId: `drag-${dragSeq}`,
@@ -1569,11 +1703,18 @@ function createDropEngine(host = {}, options = {}) {
     };
   }
 
-  function readMergedSidebarBounds() {
-    const localBounds = registry.getSidebarBounds?.() ?? null;
-    if (localBounds) return localBounds;
+  function readMergedSidebarGeometry() {
     const sharedSidebar = host.shared?.(SIDEBAR_GEOMETRY_KEY) ?? null;
-    return sharedSidebar?.sidebarBounds ? normalizeRect(sharedSidebar.sidebarBounds, 1) : null;
+    const sidebarBounds =
+      registry.getSidebarBounds?.() ??
+      (sharedSidebar?.sidebarBounds ? normalizeRect(sharedSidebar.sidebarBounds, 1) : null);
+    const todoBounds =
+      registry.getTodoBounds?.() ??
+      (sharedSidebar?.todoBounds ? normalizeRect(sharedSidebar.todoBounds, 1) : null);
+    const treeBounds =
+      registry.getTreeBounds?.() ??
+      (sharedSidebar?.treeBounds ? normalizeRect(sharedSidebar.treeBounds, 1) : null);
+    return { sidebarBounds, todoBounds, treeBounds };
   }
 
   function readMergedPaneHeaders(activeTabId) {
@@ -1644,8 +1785,8 @@ function createDropEngine(host = {}, options = {}) {
       }
     }
 
-    // In-sidebar Split Pane tear-off drop zone (outside the dragged row's own bounds).
-    const sidebarBounds = readMergedSidebarBounds();
+    // In-sidebar Split Pane tear-off and bidirectional To-Do drop zones.
+    const { sidebarBounds, todoBounds, treeBounds } = readMergedSidebarGeometry();
     if (src.kind === "pane" && canDetachSource(src) && sidebarBounds) {
       const sidebarHit = hitTestSidebarZone({
         sidebarBounds,
@@ -1668,6 +1809,30 @@ function createDropEngine(host = {}, options = {}) {
       if (isPointInRect(pointer, sidebarBounds)) {
         return base;
       }
+    }
+
+    const todoHit = hitTestSidebarTodoZone({
+      todoBounds,
+      treeBounds,
+      sidebarBounds,
+      pointer,
+      source: src,
+      host,
+      locale,
+    });
+    if (todoHit) {
+      return {
+        ...base,
+        targetRegion: "sidebar",
+        targetTabId: todoHit.targetTabId,
+        action: todoHit.action,
+        label: todoHit.label,
+        disabled: false,
+        disabledReason: null,
+      };
+    }
+    if (sidebarBounds && isPointInRect(pointer, sidebarBounds)) {
+      return base;
     }
 
     if (!isEligibleCentralDragSource(src)) {
@@ -1813,6 +1978,12 @@ function createDropEngine(host = {}, options = {}) {
     ) {
       activeDrag.hasPublishedTarget = true;
       publishShared(resolved);
+    } else if (
+      activeDrag.source.origin === "dock" &&
+      isEligibleTodoAddSource(activeDrag.source, host)
+    ) {
+      activeDrag.hasPublishedTarget = true;
+      publishShared(buildIdleDragPayload(activeDrag, readLocale()));
     } else if (activeDrag.hasPublishedTarget) {
       publishShared(null);
     }
@@ -2206,6 +2377,7 @@ const DRAG_REGIONS = Object.freeze(["pane", "sidebar", "dock"]);
 // The mod that executes handed-off drops (the Drop Executor). Pane headers can unmount while a
 // drop runs (parking a terminal removes its header), so they never execute drops themselves.
 const DROP_EXECUTOR_MOD = "arbor-dock";
+const SIDEBAR_EXECUTOR_MOD = "arbor-sidebar";
 // A handed-off commit older than this is dropped instead of executed (e.g. one persisted in
 // shared state across a restart, or written while the dock was briefly unmounted).
 const COMMIT_MAX_AGE_MS = 5000;
@@ -2471,30 +2643,74 @@ export function createDragRuntime(options = {}) {
     return geometryRegistry().getPaneHeaders(null).get(paneId) ?? null;
   }
 
-  function publishSidebar(bounds) {
+  function publishSidebar(bounds, todoBounds = null, treeBounds = null) {
     if (!isLive()) return;
-    const res = publishSidebarGeometryShared(port, bounds, lastSidebarJson);
+    const res = publishSidebarGeometryShared(port, bounds, lastSidebarJson, { todoBounds, treeBounds });
     lastSidebarJson = res.json;
+  }
+
+  let preStripTreeBounds = null;
+
+  function hasExplicitOrigin(raw) {
+    return (
+      raw &&
+      typeof raw === "object" &&
+      raw.x !== null &&
+      raw.x !== undefined &&
+      raw.y !== null &&
+      raw.y !== undefined &&
+      Number.isFinite(Number(raw.x)) &&
+      Number.isFinite(Number(raw.y))
+    );
+  }
+
+  function recordSidebarRect(raw, getFallback, recordFn, z) {
+    if (raw === null) {
+      if (!getFallback()) return false;
+      recordFn(null);
+      return true;
+    }
+    if (!raw || typeof raw !== "object" || disposed) return false;
+    let candidate = raw;
+    if (!hasExplicitOrigin(raw)) {
+      const existing = getFallback();
+      if (!existing) return false;
+      candidate = { x: existing.x * z, y: existing.y * z, width: raw.width, height: raw.height };
+    }
+    return Boolean(recordFn(candidate, z));
   }
 
   function sidebarGeometry(update) {
     const reg = geometryRegistry();
     if (update.clear) {
+      preStripTreeBounds = null;
       reg.recordSidebarBounds(null);
-      publishSidebar(null);
+      reg.recordTodoBounds(null);
+      reg.recordTreeBounds(null);
+      publishSidebar(null, null, null);
       return null;
     }
-    const bounds = update.bounds;
-    if (bounds && typeof bounds === "object" && !disposed) {
-      const z = zoom();
-      let rawBounds = bounds;
-      if (!Number.isFinite(Number(bounds.x)) || !Number.isFinite(Number(bounds.y))) {
-        const existing = reg.getSidebarBounds();
-        if (!existing) return null;
-        rawBounds = { x: existing.x * z, y: existing.y * z, width: bounds.width, height: bounds.height };
+    const z = zoom();
+    let changed = false;
+    if (update.bounds !== undefined) {
+      changed = recordSidebarRect(update.bounds, reg.getSidebarBounds, reg.recordSidebarBounds, z) || changed;
+    }
+    if (update.treeBounds !== undefined) {
+      const treeChanged = recordSidebarRect(update.treeBounds, reg.getTreeBounds, reg.recordTreeBounds, z);
+      changed = treeChanged || changed;
+      if (treeChanged && hasExplicitOrigin(update.treeBounds) && !update.todoVisible && !reg.getTodoBounds()) {
+        preStripTreeBounds = reg.getTreeBounds();
       }
-      const recorded = reg.recordSidebarBounds(rawBounds, z);
-      if (recorded) publishSidebar(recorded);
+    }
+    if (update.todoBounds !== undefined) {
+      const getTodoFallback = () =>
+        update.todoBounds === null
+          ? reg.getTodoBounds()
+          : (reg.getTodoBounds() ?? preStripTreeBounds ?? reg.getTreeBounds());
+      changed = recordSidebarRect(update.todoBounds, getTodoFallback, reg.recordTodoBounds, z) || changed;
+    }
+    if (changed) {
+      publishSidebar(reg.getSidebarBounds(), reg.getTodoBounds(), reg.getTreeBounds());
     }
     return reg.getSidebarBounds();
   }
@@ -2650,13 +2866,17 @@ export function createDragRuntime(options = {}) {
       .catch(() => ({ outcome: "aborted", reason: "error" }));
   }
 
-  function isDropExecutorMounted() {
+  function isDropExecutorMounted(action = null) {
+    if (SIDEBAR_TODO_ACTIONS.has(action)) {
+      if (region === "sidebar") return true;
+      return Boolean(findVisibleModNode(port.layout?.() ?? null, SIDEBAR_EXECUTOR_MOD));
+    }
     if (region === "dock") return true;
     return Boolean(findVisibleModNode(port.layout?.() ?? null, DROP_EXECUTOR_MOD));
   }
 
   function handOff(source, resolved, preFocus) {
-    if (!isDropExecutorMounted()) {
+    if (!isDropExecutorMounted(resolved?.action)) {
       return { outcome: "cancelled", reason: "no-drop-executor", action: resolved.action };
     }
     commitSeq += 1;
@@ -2682,7 +2902,7 @@ export function createDragRuntime(options = {}) {
    * Returns `{ outcome, gesture, ... }` with outcome one of "none", "click", "local",
    * "executing" (with `done`, the drop's promise), "handed-off", or "cancelled" (with `reason`).
    */
-  function release(event, { cx = null, localDrop = null } = {}) {
+  function release(event, { cx = null, localDrop = null, onSidebarCommit = null } = {}) {
     sampleViewport();
     if (!gesture) return { outcome: "none", gesture: null };
     const g = gesture;
@@ -2710,6 +2930,18 @@ export function createDragRuntime(options = {}) {
       return { outcome: "cancelled", reason: "no-target", gesture: snapshot };
     }
     stopEngine("commit");
+
+    if (region === "sidebar" && SIDEBAR_TODO_ACTIONS.has(resolved.action)) {
+      const handler = typeof onSidebarCommit === "function" ? onSidebarCommit : options.onSidebarCommit;
+      if (typeof handler === "function") {
+        handler({ source: live.source, resolved, preFocus: g.preFocus }, cx);
+      }
+      return { outcome: "local", action: resolved.action, gesture: snapshot };
+    }
+
+    if (region === "dock" && SIDEBAR_TODO_ACTIONS.has(resolved.action)) {
+      return { ...handOff(live.source, resolved, g.preFocus), gesture: snapshot };
+    }
 
     if (region === "dock" || (region === "sidebar" && resolved.action === "detach-sidebar")) {
       const done = runDrop(live.source, resolved, { cx, preFocus: g.preFocus });
@@ -2742,6 +2974,51 @@ export function createDragRuntime(options = {}) {
    * pane: `{ paneId, widthPx }` -> 5-zone guide; sidebar: `{ tabId }` -> tear-off indicator;
    * dock: `{}` -> `{ dock, fallback }` (slot-bar indicator and Canopy Hidden overlay).
    */
+  function resolveSidebarTodoPreview(sharedState, locale) {
+    const effLocale = normalizeLocale(locale);
+    let addVisible = false;
+    let addArmed = false;
+    let removeVisible = false;
+    let removeArmed = false;
+
+    const live = gesture?.active && engine?.isDragging() ? engine.getState() : null;
+    if (live?.source) {
+      addVisible = isEligibleTodoAddSource(live.source, host);
+      addArmed = addVisible && live.resolved?.targetRegion === "sidebar" && live.resolved?.action === "todo-add";
+      removeVisible = isEligibleTodoRemoveSource(live.source);
+      removeArmed =
+        removeVisible && live.resolved?.targetRegion === "sidebar" && live.resolved?.action === "todo-remove";
+    } else if (sharedState?.active && sharedState.source) {
+      const src = sharedState.source;
+      const eligibleAdd =
+        typeof src.todoAddEligible === "boolean"
+          ? src.todoAddEligible
+          : isEligibleTodoAddSource({ ...src, origin: sharedState.origin }, host);
+      addVisible = Boolean(eligibleAdd);
+      addArmed = addVisible && sharedState.targetRegion === "sidebar" && sharedState.action === "todo-add";
+      removeVisible = Boolean(src.todoOrigin);
+      removeArmed =
+        removeVisible && sharedState.targetRegion === "sidebar" && sharedState.action === "todo-remove";
+    }
+
+    return {
+      addTarget: {
+        visible: addVisible,
+        armed: addArmed,
+        label: addVisible
+          ? t(effLocale, addArmed ? "sidebar.drop.todoAddArmed" : "sidebar.drop.todoAddPending")
+          : null,
+      },
+      removeTarget: {
+        visible: removeVisible,
+        armed: removeArmed,
+        label: removeVisible
+          ? t(effLocale, removeArmed ? "sidebar.drop.todoRemoveArmed" : "sidebar.drop.todoRemovePending")
+          : null,
+      },
+    };
+  }
+
   function preview(query = {}) {
     const q = query && typeof query === "object" ? query : {};
     const state = port.shared?.(DRAG_SHARED_KEY) ?? null;
@@ -2754,7 +3031,10 @@ export function createDragRuntime(options = {}) {
         locale,
       });
     }
-    if (region === "sidebar") return resolveSidebarDropIndicator(state, q.tabId ?? null, locale);
+    if (region === "sidebar") {
+      if (q.kind === "todo") return resolveSidebarTodoPreview(state, locale);
+      return resolveSidebarDropIndicator(state, q.tabId ?? null, locale);
+    }
     return {
       dock: resolveDockDropIndicator(state, locale),
       fallback: resolveFallbackDropPreview(state, locale),
@@ -2762,13 +3042,24 @@ export function createDragRuntime(options = {}) {
   }
 
   /**
-   * Drop executor side of the handoff (dock only): call from render. Runs a fresh
-   * `herdr-works.arbor.dragCommit` payload once, clearing the key on the next tick.
+   * Drop executor side of the handoff: call from render. `arbor-dock` consumes dock/main/detach
+   * commits; `arbor-sidebar` consumes sidebar-targeted To-Do commits through `onCommit`. Each
+   * region ignores commits owned by the other without touching `herdr-works.arbor.dragCommit`.
    */
-  function consumeHandoff(cx) {
-    if (region !== "dock" || !cx || !isLive()) return false;
+  function consumeHandoff(cx, onCommit = null) {
+    if ((region !== "dock" && region !== "sidebar") || !cx || !isLive()) return false;
     const commit = port.shared?.(DRAG_COMMIT_KEY);
     if (!commit || typeof commit !== "object" || !commit.commitId) return false;
+    const isSidebarTodo = SIDEBAR_TODO_ACTIONS.has(commit.resolved?.action);
+    if (region === "dock" && isSidebarTodo) return false;
+    if (region === "sidebar" && !isSidebarTodo) return false;
+    const sidebarHandler =
+      region === "sidebar"
+        ? typeof onCommit === "function"
+          ? onCommit
+          : options.onSidebarCommit
+        : null;
+    if (region === "sidebar" && typeof sidebarHandler !== "function") return false;
     if (commit.commitId === lastConsumedCommitId) return false;
     lastConsumedCommitId = commit.commitId;
     const age = now() - Number(commit.issuedAt);
@@ -2780,6 +3071,10 @@ export function createDragRuntime(options = {}) {
         port.setShared?.(DRAG_COMMIT_KEY, null);
       }
       if (!fresh) return;
+      if (region === "sidebar") {
+        sidebarHandler(commit, timerCx);
+        return;
+      }
       runDrop(commit.source, commit.resolved, { cx: timerCx, preFocus: commit.preFocus ?? null });
     });
     return fresh;

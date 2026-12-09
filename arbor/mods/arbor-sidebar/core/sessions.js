@@ -321,6 +321,8 @@ export function buildWorkspaceSessions({
         doneStamp,
         durationMs: tracked?.durationMs ?? null,
         workingSince: aggStatus === "working" ? (tracked?.workingSince ?? null) : null,
+        tabWorkingSince:
+          Number.isFinite(tab.working_since) && tab.working_since > 0 ? tab.working_since : null,
         elapsedMs: Math.max(0, now - lastMeaningfulTime),
         relativeAge: formatRelativeAge(locale, Math.max(0, now - lastMeaningfulTime)),
         elapsedLabel: formatDuration(Math.max(0, now - lastMeaningfulTime)),

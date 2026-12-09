@@ -10,6 +10,30 @@ import { clearStalePinTarget, commitPinDrop } from "./sidebar-pin-drag.js";
 
 const SUPPRESSED_CLICK_MS = 400;
 
+function isTodoTargetArmed(view) {
+  const preview = readSidebarTodoPreview(view);
+  return Boolean(preview.addTarget.armed || preview.removeTarget.armed);
+}
+
+function applySidebarTodoCommit(view, commit, cx) {
+  const action = commit?.resolved?.action ?? null;
+  const source = commit?.source ?? null;
+  if (!view?.controller || !source?.tabId) return false;
+  if (action === "todo-add") {
+    view.controller.addToTodo(source, view.snapshot?.() ?? {});
+    view.scheduleFlush?.(cx);
+    cx?.notify?.();
+    return true;
+  }
+  if (action === "todo-remove") {
+    view.controller.removeFromTodo(source);
+    view.scheduleFlush?.(cx);
+    cx?.notify?.();
+    return true;
+  }
+  return false;
+}
+
 export function initSidebarDrag(view, cx) {
   view.suppressedClick = null;
   view.cancelledUntilMouseUp = null;
@@ -27,14 +51,47 @@ export function ensureSidebarDragRuntime(view, cx) {
   }
 }
 
-export function recordSidebarTreeBounds(view, bounds) {
+export function recordSidebarRootBounds(view, bounds) {
   if (!view || view.closed || herdr.checking?.() || !herdr.window()) return;
   if (!bounds || typeof bounds !== "object") return;
   view.dragRuntime?.geometry({ bounds });
 }
 
+export function recordSidebarTreeBounds(view, bounds) {
+  if (!view || view.closed || herdr.checking?.() || !herdr.window()) return;
+  if (!bounds || typeof bounds !== "object") return;
+  view.dragRuntime?.geometry({ treeBounds: bounds, todoVisible: Boolean(view.todoSurfaceVisible) });
+  if (!view.dragRuntime?.geometry?.()) {
+    view.dragRuntime?.geometry({ bounds });
+  }
+}
+
+export function recordSidebarTodoBounds(view, bounds) {
+  if (!view || view.closed || herdr.checking?.() || !herdr.window()) return;
+  if (bounds !== null && (!bounds || typeof bounds !== "object")) return;
+  view.dragRuntime?.geometry({ todoBounds: bounds });
+}
+
 export function clearSidebarTreeBounds(view) {
   view?.dragRuntime?.geometry({ clear: true });
+}
+
+export function consumeSidebarDragHandoff(view, cx) {
+  if (!view || view.closed || view.overlayMode) return false;
+  return Boolean(
+    view.dragRuntime?.consumeHandoff(cx, (commit, timerCx) =>
+      applySidebarTodoCommit(view, commit, timerCx),
+    ),
+  );
+}
+
+export function readSidebarTodoPreview(view, locale) {
+  return (
+    view?.dragRuntime?.preview({ kind: "todo", locale }) ?? {
+      addTarget: { visible: false, armed: false, label: null },
+      removeTarget: { visible: false, armed: false, label: null },
+    }
+  );
 }
 
 export function closeSidebarDrag(view) {
@@ -121,7 +178,11 @@ export function handleSidebarMouseMove(view, e, cx) {
     return;
   }
   if (step?.phase !== "dragging") return;
-  const cleared = clearStalePinTarget(view, e.position);
+  let cleared = clearStalePinTarget(view, e.position);
+  if (isTodoTargetArmed(view) && view.pinDropTarget) {
+    view.pinDropTarget = null;
+    cleared = true;
+  }
   if (cleared || step.changed) cx.notify();
 }
 
@@ -132,11 +193,15 @@ export function handleSidebarMouseUp(view, e, cx) {
   }
   const runtime = view.dragRuntime;
   if (!runtime?.getState()) return;
+  if (isTodoTargetArmed(view)) {
+    view.pinDropTarget = null;
+  }
   // A pin drop on a sibling row (or a pin-only drag) is local; otherwise the runtime commits:
-  // a tear-off runs here, any other target is handed to the dock.
+  // a tear-off or To-Do drop runs here, any other target is handed to the dock.
   const res = runtime.release(e, {
     cx,
     localDrop: (state) => commitPinDrop(view, state.meta, e?.position) || !state.source,
+    onSidebarCommit: (commit, commitCx) => applySidebarTodoCommit(view, commit, commitCx),
   });
   view.pinDropTarget = null;
   if (!res.gesture?.active) return;

@@ -491,6 +491,7 @@ function buildInboxBaseItem(ws, group, session) {
     address: session.agentAddress ?? session.terminal ?? null,
     title: session.title,
     program: session.program,
+    isAgent: Boolean(session.isAgent),
     focused: Boolean(session.focused),
     lastMeaningfulTime: session.lastMeaningfulTime ?? 0,
     leadSeq: session.leadSeq ?? 0,

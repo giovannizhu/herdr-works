@@ -36,6 +36,7 @@ const CATALOG_NAMESPACES = [
   "quota",
   "sidebar",
   "inbox",
+  "todo",
   "rail",
   "menu",
   "history",

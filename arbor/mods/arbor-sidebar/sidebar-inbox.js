@@ -12,6 +12,7 @@ import {
 import { hexAlpha } from "./core/color.js";
 import { DEFAULT_LOCALE, createTranslator } from "./core/i18n.js";
 import { accentSwatch, programIcon } from "./overlays.js";
+import { openSessionMenuOverlay } from "./session-menu-view.js";
 import { statusPill } from "./sidebar-widgets.js";
 import { RADIUS, SPACE, TYPE } from "./core/scale.js";
 
@@ -29,7 +30,11 @@ export function createInboxHoverState() {
   return { hoveredKey: null };
 }
 
-export function renderSidebarInbox(t, vm, { controller, hoverState = createInboxHoverState(), locale: localeOpt = null }) {
+export function renderSidebarInbox(
+  t,
+  vm,
+  { controller, herdr = null, hoverState = createInboxHoverState(), locale: localeOpt = null },
+) {
   const inbox = vm.inbox;
   if (!inbox?.visible) return null;
   const locale = localeOpt ?? vm.locale ?? controller?.registry?.getSettings?.()?.locale ?? DEFAULT_LOCALE;
@@ -83,7 +88,10 @@ export function renderSidebarInbox(t, vm, { controller, hoverState = createInbox
   // Fixed 20px trailing slot: status pill at rest, ✓ Mark as read on hover (zero layout jitter).
   const trailingSlot = (item, slot) => {
     const box = div().size(20).flex_none().flex().items_center().justify_center();
-    if (slot.kind !== "mark-read") return box.child(statusPill(t, slot.status, locale));
+    if (slot.kind !== "mark-read") {
+      const pill = slot.kind === "status" ? statusPill(t, slot.status, locale) : null;
+      return pill ? box.child(pill) : box;
+    }
     return box
       .id(`arbor-inbox-read-${item.sessionKey}`)
       .rounded(RADIUS.sm)
@@ -92,6 +100,7 @@ export function renderSidebarInbox(t, vm, { controller, hoverState = createInbox
       .hover((s) => s.bg(item.focused ? t.hover : t.raised).text_color(t.foreground))
       .tooltip(tr("inbox.markReadTooltip"))
       .on_mouse_down("left", stop)
+      .on_mouse_down("right", stop)
       .on_click((_e, clickCx) => {
         clickCx.stop_propagation();
         controller.markSessionRead(item);
@@ -99,6 +108,15 @@ export function renderSidebarInbox(t, vm, { controller, hoverState = createInbox
         clickCx.notify();
       })
       .child(svg("mods/workspace-chrome/check.svg").size(12).text_color(t.muted));
+  };
+
+  const openMenu = (item) => (e, rightCx) => {
+    rightCx.stop_propagation();
+    if (hoverState.hoveredKey !== null) {
+      hoverState.hoveredKey = null;
+      rightCx.notify();
+    }
+    if (herdr) openSessionMenuOverlay(herdr, { ...item, key: item.sessionKey }, e.position, { origin: "inbox" });
   };
 
   return v_flex()
@@ -169,6 +187,7 @@ export function renderSidebarInbox(t, vm, { controller, hoverState = createInbox
           .when(item.focused, (el) => el.bg(t.selected))
           .when(!item.focused, (el) => el.hover((s) => s.bg(t.hover)))
           .on_mouse_down("left", stop)
+          .on_mouse_down("right", openMenu(item))
           .on_hover(trackHover(item.key))
           .on_click(() => controller.focusInboxItem(item))
           .child(
@@ -235,6 +254,7 @@ export function renderSidebarInbox(t, vm, { controller, hoverState = createInbox
           .when(item.focused, (el) => el.bg(t.selected))
           .when(!item.focused, (el) => el.hover((s) => s.bg(t.hover)))
           .on_mouse_down("left", stop)
+          .on_mouse_down("right", openMenu(item))
           .on_hover(trackHover(item.key))
           .on_click(() => controller.focusInboxItem(item))
           .child(accentSwatch(t, item.accentKey, { size: INBOX_SWATCH_PX }))

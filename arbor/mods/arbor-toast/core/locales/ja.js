@@ -346,6 +346,8 @@ export const JA_LOCALE = Object.freeze({
   "drag.action.pinWorkspace": "ワークスペースをピン留め",
   "drag.action.promotePin": "昇格してピン留め",
   "drag.action.promoteSession": "セッションへ昇格",
+  "drag.action.todoAdd": "To-Do に追加",
+  "drag.action.todoRemove": "To-Do から外す",
   "drag.disabled.sameMachine": "同一マシンのみ",
   "drag.disabled.sameWorkspace": "同一ワークスペースのみ",
 
@@ -475,6 +477,10 @@ export const JA_LOCALE = Object.freeze({
   "sidebar.drop.unpinHere": "ここにドロップしてピン留めを解除",
   "sidebar.drop.detachPending": "サイドバーにドロップで分離",
   "sidebar.drop.detachArmed": "離すとセッションに分離",
+  "sidebar.drop.todoAddPending": "ここにドロップして To-Do に追加",
+  "sidebar.drop.todoAddArmed": "離して To-Do に追加",
+  "sidebar.drop.todoRemovePending": "ツリーにドロップして To-Do から外す",
+  "sidebar.drop.todoRemoveArmed": "離して To-Do から外す",
   "sidebar.childTerminal.defaultTitle": "子ターミナル",
   "sidebar.childTerminal.show.one": "子ターミナル {count} 件を表示",
   "sidebar.childTerminal.show.other": "子ターミナル {count} 件を表示",
@@ -506,6 +512,12 @@ export const JA_LOCALE = Object.freeze({
   "inbox.tier.working": "実行中",
   "inbox.tier.done": "完了",
   "inbox.tier.idle": "待機中",
+
+  // To-Do follow-up queue
+  "todo.title": "To-Do",
+  "todo.countTooltip.one": "To-Do に {count} 件のセッション",
+  "todo.countTooltip.other": "To-Do に {count} 件のセッション",
+  "todo.removeTooltip": "To-Do から外す",
 
   // Narrow Rail
   "rail.action.expandSidebar": "サイドバーを展開",
@@ -545,6 +557,8 @@ export const JA_LOCALE = Object.freeze({
   "menu.session.splitRight": "右に分割",
   "menu.session.splitDown": "下に分割",
   "menu.session.markRead": "既読にする",
+  "menu.session.addTodo": "To-Do に追加",
+  "menu.session.removeTodo": "To-Do から外す",
   "menu.session.restart": "エージェントを再起動",
   "menu.session.restarting": "再起動中…",
   "menu.session.restartUnresolved": "再開できる会話なし",

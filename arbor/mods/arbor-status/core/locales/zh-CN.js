@@ -345,6 +345,8 @@ export const ZH_CN_LOCALE = Object.freeze({
   "drag.action.pinWorkspace": "固定工作区",
   "drag.action.promotePin": "提升并固定",
   "drag.action.promoteSession": "提升为独立会话",
+  "drag.action.todoAdd": "加入待办",
+  "drag.action.todoRemove": "移出待办",
   "drag.disabled.sameMachine": "仅支持同一主机",
   "drag.disabled.sameWorkspace": "仅支持同一工作区",
 
@@ -474,6 +476,10 @@ export const ZH_CN_LOCALE = Object.freeze({
   "sidebar.drop.unpinHere": "拖放到此处以取消置顶",
   "sidebar.drop.detachPending": "拖入侧边栏即可分离",
   "sidebar.drop.detachArmed": "松开即分离为会话",
+  "sidebar.drop.todoAddPending": "拖放到此处加入待办",
+  "sidebar.drop.todoAddArmed": "松开以加入待办",
+  "sidebar.drop.todoRemovePending": "拖入目录树移出待办",
+  "sidebar.drop.todoRemoveArmed": "松开以移出待办",
   "sidebar.childTerminal.defaultTitle": "子终端",
   "sidebar.childTerminal.show.one": "展开 {count} 个子终端",
   "sidebar.childTerminal.show.other": "展开 {count} 个子终端",
@@ -505,6 +511,12 @@ export const ZH_CN_LOCALE = Object.freeze({
   "inbox.tier.working": "运行中",
   "inbox.tier.done": "已完成",
   "inbox.tier.idle": "空闲",
+
+  // To-Do follow-up queue
+  "todo.title": "待办",
+  "todo.countTooltip.one": "{count} 个待办会话",
+  "todo.countTooltip.other": "{count} 个待办会话",
+  "todo.removeTooltip": "移出待办",
 
   // Narrow Rail
   "rail.action.expandSidebar": "展开侧栏",
@@ -544,6 +556,8 @@ export const ZH_CN_LOCALE = Object.freeze({
   "menu.session.splitRight": "向右分屏",
   "menu.session.splitDown": "向下分屏",
   "menu.session.markRead": "标为已读",
+  "menu.session.addTodo": "加入待办",
+  "menu.session.removeTodo": "移出待办",
   "menu.session.restart": "重启 agent",
   "menu.session.restarting": "正在重启…",
   "menu.session.restartUnresolved": "没有可恢复的对话",

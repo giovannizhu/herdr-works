@@ -707,15 +707,15 @@ describe("Arbor v2 — Session context menu popup layout", () => {
     );
     const sep = SEPARATOR;
     assert.deepEqual(sessionMenuRows({ kind: "session" }), [
-      "peek", "copy", "rename", sep, "split-right", "split-down", sep, "mark-read", "restart", "pin", sep, "close",
+      "peek", "copy", "rename", sep, "split-right", "split-down", sep, "mark-read", "todo", "restart", "pin", sep, "close",
     ]);
     assert.deepEqual(sessionMenuRows({ kind: "split-pane" }).filter((r) => r !== sep), [
-      "peek", "copy", "rename", "split-right", "split-down", "mark-read", "restart", "close",
+      "peek", "copy", "rename", "split-right", "split-down", "mark-read", "todo", "restart", "close",
     ]);
     assert.ok(sessionMenuRows({ kind: "session", origin: "rail" }).includes("rename"), "rail pucks include Rename…");
     assert.ok(sessionMenuRows({ kind: "session" }).includes("rename"), "Sidebar session menu includes Rename… after Copy");
     assert.ok(sessionMenuRows({ kind: "split-pane" }).includes("rename"), "Sidebar split pane menu includes Rename… after Copy");
-    assert.equal(sessionMenuHeight({ kind: "session" }), 2 * L.PADDING + 9 * L.ROW_HEIGHT + 3 * L.SEPARATOR_HEIGHT + 11 * L.ROW_GAP);
+    assert.equal(sessionMenuHeight({ kind: "session" }), 2 * L.PADDING + 10 * L.ROW_HEIGHT + 3 * L.SEPARATOR_HEIGHT + 12 * L.ROW_GAP);
     for (const kind of ["session", "split-agent", "split-pane"]) {
       const h = sessionMenuHeight({ kind });
       assert.ok(sessionMenuRowsHeight(SESSION_COPY_ROWS) <= h, `${kind}: the Copy page fits`);
@@ -759,7 +759,14 @@ describe("Arbor v2 — Session menu chrome tokens (review S2)", () => {
 });
 
 describe("Arbor v2 — Session menu Rename… restored on Sidebar with Double-click hint", () => {
-  it("opens the rail's menu with origin rail and renders Double-click hint only on non-rail menus", () => {
+  it("opens the rail's menu with origin rail and renders Double-click hint only on Sidebar tree rows", async () => {
+    const { sessionMenuShowsRenameHint } = await import("../mods/arbor-sidebar/core/session-menu.js");
+    assert.equal(sessionMenuShowsRenameHint({}), true);
+    assert.equal(sessionMenuShowsRenameHint({ origin: "sidebar" }), true);
+    for (const origin of ["rail", "inbox", "todo", "dock"]) {
+      assert.equal(sessionMenuShowsRenameHint({ origin }), false, `${origin} menu omits Double-click hint`);
+    }
+
     const sidebarDir = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../mods/arbor-sidebar");
     const rail = fs.readFileSync(path.join(sidebarDir, "narrow-rail.js"), "utf8");
     const calls = rail.match(/openSessionMenuOverlay\([^;]*\);/g) ?? [];
@@ -767,7 +774,7 @@ describe("Arbor v2 — Session menu Rename… restored on Sidebar with Double-cl
     for (const call of calls) assert.match(call, /origin: "rail"/);
 
     const menuView = fs.readFileSync(path.join(sidebarDir, "session-menu-view.js"), "utf8");
-    assert.match(menuView, /hint:\s*target\?\.origin === "rail" \? "" : tr\("menu\.session\.renameHint"\)/);
+    assert.match(menuView, /hint:\s*sessionMenuShowsRenameHint\(target\)\s*\?\s*tr\("menu\.session\.renameHint"\)\s*:\s*""/);
   });
 });
 

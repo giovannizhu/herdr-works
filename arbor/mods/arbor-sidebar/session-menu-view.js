@@ -13,7 +13,18 @@ import { h_flex, v_flex } from "gpui-base";
 import { isSplitPaneKind, SESSION_MENU_LAYOUT } from "./core/session-rename.js";
 import * as herdr from "herdr";
 import { DOCK_COMMAND_KEY, dockCloseLabelKey, dockCloseTabIds, makeDockCommand } from "./core/dock-menu.js";
-import { SEPARATOR, SESSION_COPY_ROWS, sessionCopyText, sessionMenuHeight, sessionMenuRows } from "./core/session-menu.js";
+import {
+  SEPARATOR,
+  SESSION_COPY_ROWS,
+  sessionCopyText,
+  sessionMenuHeight,
+  sessionMenuRows,
+  sessionMenuShowsRenameHint,
+  sessionMenuTarget,
+} from "./core/session-menu.js";
+
+export { sessionMenuTarget };
+import { resolveTodoSessionKey } from "./core/session-todo.js";
 import { DEFAULT_LOCALE, createTranslator } from "./core/i18n.js";
 import {
   beginInlineRename,
@@ -25,35 +36,6 @@ import { RADIUS, SPACE, TYPE } from "./core/scale.js";
 
 const stop = (_e, cx) => cx.stop_propagation();
 const L = SESSION_MENU_LAYOUT;
-
-/** Plain, serializable description of a live Session / split-pane agent for overlay props. */
-export function sessionMenuTarget(session, extra = {}) {
-  const program = session?.program
-    ? { key: session.program.key ?? null, name: session.program.name ?? null }
-    : null;
-  const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : null);
-  return {
-    kind: isSplitPaneKind(session?.kind) ? session.kind : "session",
-    key: session?.key ?? session?.tabId ?? null,
-    tabId: session?.tabId ?? null,
-    spaceId: session?.spaceId ?? null,
-    paneId: session?.paneId ?? null,
-    address: session?.address ?? null,
-    agentAddress: session?.agentAddress ?? null,
-    terminal: session?.terminal ?? null,
-    workspaceKey: session?.workspaceKey ?? null,
-    machine: session?.machine ?? null,
-    cwd: session?.cwd ?? null,
-    folder: session?.folder ?? null,
-    paneCount: num(session?.paneCount),
-    title: session?.title ?? "",
-    status: session?.status ?? null,
-    doneStamp: num(session?.doneStamp),
-    leadSeq: num(session?.leadSeq),
-    program,
-    ...extra,
-  };
-}
 
 export function openSessionMenuOverlay(herdr, session, at = null, extra = {}) {
   if (!session || !herdr?.openOverlay) return null;
@@ -169,7 +151,7 @@ export function renderSessionMenu({ overlayProps, overlayState, theme: t, contro
         id: "arbor-session-menu-rename",
         icon: "mods/workspace-chrome/square-pen.svg",
         label: tr("menu.session.renameAction"),
-        hint: target?.origin === "rail" ? "" : tr("menu.session.renameHint"),
+        hint: sessionMenuShowsRenameHint(target) ? tr("menu.session.renameHint") : "",
         onClick: (_e, cx) =>
           beginInlineRename(menu, cx, {
             key: "session-menu",
@@ -210,6 +192,19 @@ export function renderSessionMenu({ overlayProps, overlayState, theme: t, contro
           close();
         },
       }),
+    todo: () => {
+      const inTodo = Boolean(controller.isInTodo?.(target));
+      return menuRow(t, {
+        id: "arbor-session-menu-todo",
+        icon: inTodo ? "mods/workspace-chrome/minus.svg" : "mods/workspace-chrome/circle-check.svg",
+        label: inTodo ? tr("menu.session.removeTodo") : tr("menu.session.addTodo"),
+        disabled: !resolveTodoSessionKey(target),
+        onClick: () => {
+          controller.toggleTodo?.(target, readSnapshot?.() ?? snapshot);
+          close();
+        },
+      });
+    },
     restart: () =>
       menuRow(t, {
         id: "arbor-session-menu-restart",

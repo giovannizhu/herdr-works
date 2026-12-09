@@ -15,7 +15,9 @@ import { RADIUS, SPACE, TYPE } from "./core/scale.js";
 export { pinDragItem } from "./core/pin-drag.js";
 
 // The started drag as `{ rowKey, pin }` (the meta the row armed the Drag Runtime with), or null.
+// Suppressed while a To-Do add target is armed so workspace Pin Slots do not compete visually.
 function activeRowDrag(view) {
+  if (view?.todoPreview?.addTarget?.armed) return null;
   const state = view.dragRuntime?.getState?.() ?? null;
   if (!state?.active) return null;
   return { rowKey: state.meta?.rowKey ?? null, pin: state.meta?.pin ?? null };
@@ -27,8 +29,8 @@ function activeRowDrag(view) {
  */
 export function attachPinDropTarget(el, t, view, rowKey, zone, { inset = 6 } = {}) {
   if (!zone?.parentKey) return el;
-  const target = view.pinDropTarget?.rowKey === rowKey ? view.pinDropTarget : null;
   const drag = activeRowDrag(view);
+  const target = drag && view.pinDropTarget?.rowKey === rowKey ? view.pinDropTarget : null;
   const slot = drag ? pinSlotFor(zone, drag.pin) : null;
   const row = el
     .relative()

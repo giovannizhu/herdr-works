@@ -3,7 +3,7 @@
 // and renders the popup). Kept byte-for-byte identical in both mods.
 //
 //   Pin / Unpin | Close tab · Close other tabs · Close tabs to the right · Close all tabs |
-//   Peek · Copy ▸ · Restart agent | End session
+//   Peek · Copy ▸ · Add/Remove To-Do · Restart agent | End session
 //
 // In Recent mode the close rows read Dismiss…; a Pinned pill shows only Close all tabs.
 // Closing a Dock Tab or dismissing a Recent pill never ends a Session; End session does.
@@ -31,7 +31,7 @@ export function dockSessionMenuRows(dock = {}) {
   const rows = ["dock-pin", SEP];
   if (dock?.zone === "pinned") rows.push("dock-close-all");
   else rows.push(...CLOSE_ROWS);
-  rows.push(SEP, "peek", "copy", "restart", SEP, "end-session");
+  rows.push(SEP, "peek", "copy", "todo", "restart", SEP, "end-session");
   return rows;
 }
 

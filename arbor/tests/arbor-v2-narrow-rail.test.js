@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { createArborController } from "../mods/arbor-sidebar/core/controller.js";
+import { findRailPuck } from "../mods/arbor-sidebar/core/rail.js";
 
 const HOME = "/Users/alice";
 
@@ -277,6 +278,62 @@ describe("Narrow Rail stream projection", () => {
     );
     assert.equal(rail.machines[1].workspaces[0].tooltip, "train (gpu)");
   });
+
+  it("projects compact To-Do pucks below Inbox only when non-empty, independent of Show Inbox and across both rail widths", () => {
+    const { host, calls } = makeHost();
+    const controller = createArborController(host);
+    const { live, closed } = fleetSnapshots();
+    controller.sync(live);
+
+    // Hidden when empty.
+    assert.equal(railOf(controller, closed).todo, null);
+
+    // Queue two Sessions (done + idle) -> newest-added first in rail.todo.
+    assert.equal(controller.addToTodo("tab-done", { snapshot: closed, now: 1_000 }), true);
+    assert.equal(controller.addToTodo("tab-idle", { snapshot: closed, now: 2_000 }), true);
+
+    const rail76 = railOf(controller, closed);
+    assert.equal(rail76.width, 76);
+    assert.equal(rail76.compact, false);
+    assert.ok(rail76.todo);
+    assert.equal(rail76.todo.count, 2);
+    assert.deepEqual(
+      rail76.todo.pucks.map((p) => [p.id, p.kind, p.sessionKey, p.status, p.focused, p.program?.key ?? null]),
+      [
+        ["todo:tab-idle", "todo", "tab-idle", "idle", true, null],
+        ["todo:tab-done", "todo", "tab-done", "done", false, "claude"],
+      ],
+    );
+    assert.equal(findRailPuck(rail76, "todo:tab-done")?.puck.sessionKey, "tab-done");
+    assert.equal(findRailPuck(rail76, "todo:tab-done")?.workspace, null);
+
+    // Clicking a To-Do puck focuses its Session without clearing it from To-Do.
+    const donePuck = rail76.todo.pucks.find((p) => p.sessionKey === "tab-done");
+    controller.focusSession(donePuck.item);
+    assert.deepEqual(calls.run.at(-1), { cmd: "pane.focus", args: { pane: "p-3" } });
+    assert.equal(controller.isInTodo("tab-done"), true);
+
+    // Compact 48px rail width + Show Inbox turned off still renders rail.todo.
+    controller.registry.updateSettings({ showInbox: false });
+    const compactSnap = { ...closed, layout: layoutAt(48), window: LINUX };
+    const rail48 = railOf(controller, compactSnap);
+    assert.equal(rail48.width, 48);
+    assert.equal(rail48.compact, true);
+    assert.equal(rail48.inbox, null);
+    assert.equal(rail48.todo?.count, 2);
+
+    // Zero extra To-Do flags or badges on Workspace Session pucks (ADR 0003).
+    const wsSessions = rail48.machines[0].workspaces[0].sessions;
+    for (const s of wsSessions) {
+      assert.equal("inTodo" in s, false);
+      assert.equal("todo" in s, false);
+    }
+
+    // Removing all entries hides rail.todo again.
+    controller.removeFromTodo("tab-done");
+    controller.removeFromTodo("tab-idle");
+    assert.equal(railOf(controller, compactSnap).todo, null);
+  });
 });
 
 describe("Narrow Rail — window_drag pointer propagation (review S7)", () => {
@@ -301,7 +358,19 @@ describe("Narrow Rail — no hover card", () => {
     assert.equal(fs.existsSync(new URL("../mods/arbor-sidebar/rail-peek-card.js", import.meta.url)), false);
     assert.equal(fs.existsSync(new URL("../mods/arbor-sidebar/hover-peek-runtime.js", import.meta.url)), false);
     assert.equal(/openOverlay/.test(railJs), false, "rail hover must not open an overlay");
-    assert.equal([...railJs.matchAll(/\.tooltip\(puckTooltip\(puck, ctx\.tr\)\)/g)].length, 2, "Session and Inbox pucks");
+    assert.equal([...railJs.matchAll(/\.tooltip\(puckTooltip\(puck, ctx\.tr\)\)/g)].length, 3, "Session, Inbox, and To-Do pucks");
+    assert.ok(railJs.split("\n").length <= 800, "narrow-rail.js respects <= 800 line cap");
+
+    const stream = railJs.slice(railJs.indexOf("function renderStream("), railJs.indexOf("function renderFooter("));
+    const inboxPos = stream.indexOf("renderInbox(t, ctx)");
+    const todoPos = stream.indexOf("renderTodo(t, ctx)");
+    const machinesPos = stream.indexOf("rail.machines.forEach");
+    assert.ok(inboxPos > 0 && todoPos > inboxPos && machinesPos > todoPos, "To-Do pucks render between Inbox and Workspaces");
+
+    const todoBlock = railJs.slice(railJs.indexOf("function todoPuck("), railJs.indexOf("function iconButton("));
+    assert.match(todoBlock, /controller\.focusSession\(puck\.item\)/);
+    assert.match(todoBlock, /openSessionMenuOverlay\(/);
+    assert.equal(/removeFromTodo|clearTodo|inbox\.clear/.test(todoBlock), false, "rail To-Do has no click-to-clear or batch Clear button");
   });
 });
 

@@ -348,6 +348,8 @@ export const DE_LOCALE = Object.freeze({
   "drag.action.pinWorkspace": "Arbeitsbereich anheften",
   "drag.action.promotePin": "Hochstufen & anheften",
   "drag.action.promoteSession": "Zur Sitzung hochstufen",
+  "drag.action.todoAdd": "Zu Aufgaben hinzufügen",
+  "drag.action.todoRemove": "Aus Aufgaben entfernen",
   "drag.disabled.sameMachine": "Nur auf demselben Rechner",
   "drag.disabled.sameWorkspace": "Nur im selben Arbeitsbereich",
 
@@ -477,6 +479,10 @@ export const DE_LOCALE = Object.freeze({
   "sidebar.drop.unpinHere": "Hier ablegen zum Lösen",
   "sidebar.drop.detachPending": "In der Seitenleiste ablegen zum Lösen",
   "sidebar.drop.detachArmed": "Loslassen zum Lösen",
+  "sidebar.drop.todoAddPending": "Hier ablegen für Aufgaben",
+  "sidebar.drop.todoAddArmed": "Loslassen für Aufgaben",
+  "sidebar.drop.todoRemovePending": "Im Baum ablegen zum Entfernen",
+  "sidebar.drop.todoRemoveArmed": "Loslassen zum Entfernen aus Aufgaben",
   "sidebar.childTerminal.defaultTitle": "Unterterminal",
   "sidebar.childTerminal.show.one": "{count} Unterterminal anzeigen",
   "sidebar.childTerminal.show.other": "{count} Unterterminals anzeigen",
@@ -508,6 +514,12 @@ export const DE_LOCALE = Object.freeze({
   "inbox.tier.working": "aktiv",
   "inbox.tier.done": "fertig",
   "inbox.tier.idle": "inaktiv",
+
+  // To-Do follow-up queue
+  "todo.title": "Aufgaben",
+  "todo.countTooltip.one": "{count} Sitzung in Aufgaben",
+  "todo.countTooltip.other": "{count} Sitzungen in Aufgaben",
+  "todo.removeTooltip": "Aus Aufgaben entfernen",
 
   // Narrow Rail
   "rail.action.expandSidebar": "Seitenleiste ausklappen",
@@ -547,6 +559,8 @@ export const DE_LOCALE = Object.freeze({
   "menu.session.splitRight": "Rechts teilen",
   "menu.session.splitDown": "Unten teilen",
   "menu.session.markRead": "Als gelesen markieren",
+  "menu.session.addTodo": "Zu Aufgaben hinzufügen",
+  "menu.session.removeTodo": "Aus Aufgaben entfernen",
   "menu.session.restart": "Agent neu starten",
   "menu.session.restarting": "Neustart…",
   "menu.session.restartUnresolved": "Nichts fortzusetzen",

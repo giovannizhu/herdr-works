@@ -1,4 +1,4 @@
-// Pure GPUI-free Narrow Rail (Session Radar) projection: width modes, Inbox pucks,
+// Pure GPUI-free Narrow Rail (Session Radar) projection: width modes, Inbox and To-Do pucks,
 // machine-grouped Active + Pinned Workspace brackets, and the Dormant footer count.
 // Zero GPUI / Herdr runtime imports.
 
@@ -89,13 +89,30 @@ function inboxPuck(item) {
   };
 }
 
+function todoPuck(item) {
+  return {
+    id: `todo:${item.sessionKey}`,
+    kind: "todo",
+    sessionKey: item.sessionKey,
+    workspaceKey: item.workspaceKey,
+    workspaceName: item.workspaceName,
+    accentKey: item.accentKey,
+    title: item.title,
+    status: item.status ?? "idle",
+    program: item.program ?? null,
+    focused: Boolean(item.focused),
+    item,
+  };
+}
+
 /**
  * Narrow Rail view-model. `machines` = `[{ id, state, activeWorkspaces, dormantWorkspaces }]`
- * where dormantWorkspaces carry `pinned`; `inbox` is the buildInbox() result.
+ * where dormantWorkspaces carry `pinned`; `inbox` is buildInbox() and `todo` is buildTodo().
  */
 export function buildRailProjection({
   window: win = null,
   inbox = null,
+  todo = null,
   machines = [],
   showMachineHeaders = false,
   locale = DEFAULT_LOCALE,
@@ -131,16 +148,24 @@ export function buildRailProjection({
             pucks: [...inbox.blockedItems, ...inbox.doneItems].map(inboxPuck),
           }
         : null,
+    todo:
+      todo?.items?.length > 0
+        ? {
+            count: todo.items.length,
+            pucks: todo.items.map(todoPuck),
+          }
+        : null,
     showMachineHeaders: Boolean(showMachineHeaders),
     machines: railMachines,
     dormantCount,
   };
 }
 
-/** Find a rendered puck (Inbox or Session) by its id in a rail projection. */
+/** Find a rendered puck (Inbox, To-Do, or Session) by its id in a rail projection. */
 export function findRailPuck(rail, puckId) {
   if (!rail || !puckId) return null;
   for (const puck of rail.inbox?.pucks ?? []) if (puck.id === puckId) return { puck, workspace: null };
+  for (const puck of rail.todo?.pucks ?? []) if (puck.id === puckId) return { puck, workspace: null };
   for (const m of rail.machines ?? []) {
     for (const ws of m.workspaces) {
       for (const puck of ws.sessions) if (puck.id === puckId) return { puck, workspace: ws };

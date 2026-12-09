@@ -4,6 +4,7 @@
 import { normalizeAccentColor, normalizeColorOverrideMap } from "./accent.js";
 import { DEFAULT_LOCALE, normalizeLocale } from "./i18n.js";
 import { normalizePinList } from "./pin-store.js";
+import { normalizeTodoMap } from "./session-todo.js";
 import {
   CANOPY_PANE_CHIP_IDS,
   CANOPY_SHARED_KEY,
@@ -199,6 +200,7 @@ export function normalizeRegistryDoc(raw) {
     ...(Array.isArray(legacyCollapsed) ? legacyCollapsed : []),
   ]);
   const dismissedDone = normalizeDismissedDone(raw.dismissedDone);
+  const todo = normalizeTodoMap(raw.todo);
   // Local registry cache of last-write-wins Workspace Accent overrides keyed by canonical identity.
   const workspaceColors = normalizeColorOverrideMap(raw.workspaceColors);
   return {
@@ -208,6 +210,7 @@ export function normalizeRegistryDoc(raw) {
     ...(collapsedMachines.length > 0 ? { collapsedMachines } : {}),
     ...(collapsedChildTerminals.length > 0 ? { collapsedChildTerminals } : {}),
     ...(Object.keys(dismissedDone).length > 0 ? { dismissedDone } : {}),
+    ...(Object.keys(todo).length > 0 ? { todo } : {}),
     ...(Object.keys(workspaceColors).length > 0 ? { workspaceColors } : {}),
     // The one durable pin list (ADR 0011); absent in registries written before it existed.
     ...(Array.isArray(raw.pins) ? { pins: normalizePinList(raw.pins) } : {}),
