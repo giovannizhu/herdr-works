@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
 # Validate work manifests, JSON syntax, 6-section RECIPE.md structure, banned Web/DOM globals,
-# zero-environment-leakage hygiene, `node --test` suites, and `herdr-app check` across mods.
+# zero-environment-leakage hygiene, Go `cli/` modules, `node --test` suites, and `herdr-app check` across mods.
 
 set -euo pipefail
+
+# A git hook exports GIT_DIR, GIT_INDEX_FILE and friends for the repo it runs in. Drop them so every
+# git call below, and every `git init` a work test makes in a scratch dir, finds its repo from its
+# own cwd.
+# shellcheck disable=SC2046 # word splitting is the point: one variable name per line.
+unset $(git rev-parse --local-env-vars)
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 COMMON_GIT_DIR="$(git -C "$ROOT_DIR" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || echo "$ROOT_DIR/.git")"
@@ -83,6 +89,13 @@ check_recipe_sections() {
   else
     echo "  [OK]   RECIPE.md 6-section structure"
   fi
+  # new-work.sh marks every prose slot it leaves for the author.
+  local placeholders
+  placeholders="$(grep -n "$SCAFFOLD_MARK" "$recipe" | cut -d: -f1 | paste -sd, - || true)"
+  if [[ -n "$placeholders" ]]; then
+    echo "  [FAIL] $rel still has scaffold placeholder(s) on line(s) $placeholders: replace each $SCAFFOLD_MARK with what the work really does" >&2
+    FAILURES=$((FAILURES + 1))
+  fi
   local bytes
   bytes="$(wc -c < "$recipe" | tr -d ' ')"
   if (( bytes > RECIPE_MAX_BYTES )); then
@@ -116,6 +129,38 @@ PY
 # The Herdr gallery skips a RECIPE.md over 64 KiB; fail well before that.
 RECIPE_MAX_BYTES=49152
 RECIPE_BLURB_MAX=500
+SCAFFOLD_MARK="TODO(scaffold)"
+
+# A work that ships a Go executable keeps its module in <work>/cli. Mirror the release workflow's
+# gate here so a broken test or a Windows-only compile error shows up before the tag, not after.
+check_go_module() {
+  local cli_dir="$1/cli"
+  [[ -f "$cli_dir/go.mod" ]] || return 0
+  local rel="${cli_dir#"$ROOT_DIR"/}"
+  if ! command -v go >/dev/null 2>&1; then
+    if [[ "${REQUIRE_GO:-0}" == "1" ]]; then
+      echo "  [FAIL] go binary not found on PATH (REQUIRE_GO=1); cannot check $rel" >&2
+      FAILURES=$((FAILURES + 1))
+    else
+      echo "  [WARN] go binary not found on PATH; skipping go vet + go test for $rel" >&2
+    fi
+    return 0
+  fi
+  local step out
+  for step in "go vet" "go test" "windows build"; do
+    case "$step" in
+      "go vet") out="$(cd "$cli_dir" && go vet ./... 2>&1)" ;;
+      "go test") out="$(cd "$cli_dir" && CGO_ENABLED=0 go test -count=1 ./... 2>&1)" ;;
+      "windows build") out="$(cd "$cli_dir" && CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -o /dev/null ./... 2>&1)" ;;
+    esac || {
+      echo "  [FAIL] $step failed in $rel" >&2
+      printf '%s\n' "$out" >&2
+      FAILURES=$((FAILURES + 1))
+      return 0
+    }
+  done
+  echo "  [OK]   go vet + go test + windows build: $rel"
+}
 
 check_adr_uniqueness() {
   local work_dir="$1"
@@ -401,6 +446,7 @@ for work_dir in "${TARGETS[@]}"; do
   check_adr_uniqueness "$work_dir"
   check_glossary_owners "$work_dir"
   check_layout_mod_refs "$work_dir"
+  check_go_module "$work_dir"
   check_no_leakage "$work_dir"
   "$ROOT_DIR/scripts/mirror.sh" "$work_name" || FAILURES=$((FAILURES + 1))
 
@@ -416,6 +462,7 @@ for work_dir in "${TARGETS[@]}"; do
         fi
         continue
       fi
+      mod_dir="$(cd "$mod_dir" && pwd -P)"
       if "$HERDR_APP_BIN" check "$mod_dir"; then
         echo "  [OK]   herdr-app check: ${mod_dir#"$ROOT_DIR"/}"
       else

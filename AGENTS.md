@@ -10,10 +10,12 @@ Layouts and mods for **Herdr** (`herdr-app` + `herdr-core`). Each work is a self
 
 ## Rules
 
-- **English in the repository**: files, comments, canonical (`en`) UI labels, and commit messages. Exceptions: `README.zh-CN.md`, and built-in locale catalogs (`**/core/locales/*.js`, `**/core/i18n*.js`) and their tests.
+- **English in the repository**: files, comments, canonical (`en`) UI labels, and commit messages. Exceptions: `README.zh-CN.md`, built-in locale catalogs (`**/core/locales/*.js`, `**/core/i18n*.js`) and their tests, and localized Arbor Settings tab titles in `mod.json` (`arborSettings.titles`, Arbor ADR 0017).
 - **Zero environment leakage**: no host names, IPs, machine names, user names, local absolute paths, or credentials in tracked files. Test fixtures use made-up paths such as `/Users/alice`. Private strings to guard against go in the untracked `.leakcheck` file.
 - **Plain, auditable JavaScript**: no minifier, bundler, or compiled assets.
+  - Exception (`account-manager/` and `agy-auto-resume/`): `account-manager/` keeps its host account and routing engine in the `herdr-accounts` Go executable (`account-manager/cli/`, [ADR 0001](account-manager/docs/adr/0001-go-single-binary-host-engine-and-harness-contract.md)), and `agy-auto-resume/` keeps its persistent Host Daemon in the `herdr-agy-resume` Go executable (`agy-auto-resume/cli/`, [ADR 0001](agy-auto-resume/docs/adr/0001-host-daemon-is-a-go-binary.md)). Both mods stay plain JavaScript; this is not precedent for works that do not require a standalone host executable.
 - **One folder per work**: `RECIPE.md`, `preview.png`, `mods/`, `layouts/`, `themes/`, `keys.json`, `templates/`, `tests/`, `GLOSSARY.md`, `docs/adr/`. Scaffold with `./scripts/new-work.sh <work>`.
+  - Exception (standalone mod packages): `arbor-peek/` and `arbor-canopy/` ship standalone copies of Arbor's `arbor-toast` and `arbor-pane` + `arbor-status` mods (with no `layouts/`) so any layout can install them independently; keep their mod files in sync with `arbor/mods/`.
 - **Namespaces**: persist files under `${appHome()}/data/herdr-works/<work>/` and name shared keys `herdr-works.<work>.<key>`.
 - **Mirrors**: a `core/` module shared by several mods is a byte-identical copy in each, declared in `<work>/mirrors.json`. Edit one copy, then run `./scripts/mirror.sh <work> --fix`.
 
@@ -28,6 +30,6 @@ Layouts and mods for **Herdr** (`herdr-app` + `herdr-core`). Each work is a self
 
 ## Definition of done
 
-1. `./scripts/check.sh <work>` exits 0 (`RECIPE.md` structure, JSON, GPUI hygiene, leakage, mirrors, `herdr-app check`, `node --test`).
+1. `./scripts/check.sh <work>` exits 0 (`RECIPE.md` structure and placeholders, JSON, GPUI hygiene, leakage, mirrors, Go `cli/` vet/test/Windows build when present, `herdr-app check`, `node --test`).
 2. For anything users see: verify it in a live Herdr as described in `CONTRIBUTING.md` section 8, including every overlay or popup you touched.
 3. `<work>/RECIPE.md` (all six sections) and the works tables in `README.md` and `README.zh-CN.md` match what ships.
