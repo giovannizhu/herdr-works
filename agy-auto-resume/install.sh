@@ -153,6 +153,7 @@ newest_tag_via_gh() {
     if ! gh api "repos/${repo}/releases?per_page=100&page=${page}" > "$tmp/releases.json" 2>"$tmp/gh.err"; then
       return 1
     fi
+    # shellcheck disable=SC2020  # five separator chars each map to a newline
     tr ',{}[]' '\n\n\n\n\n' < "$tmp/releases.json" |
       sed -n 's/^[[:space:]]*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' > "$tmp/page"
     count="$(wc -l < "$tmp/page" | tr -d ' ')"
@@ -182,6 +183,7 @@ newest_tag() {
       fi
       die_release_unavailable "failed to query releases from ${releases_url}"
     fi
+    # shellcheck disable=SC2020  # five separator chars each map to a newline
     tr ',{}[]' '\n\n\n\n\n' < "$tmp/releases.json" |
       sed -n 's/^[[:space:]]*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' > "$tmp/page"
     count="$(wc -l < "$tmp/page" | tr -d ' ')"
