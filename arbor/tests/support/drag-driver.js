@@ -99,6 +99,7 @@ export function createDragDriver(
     now = undefined,
     dockMounted = true,
     pins = pinsPortFor(host),
+    canopy = null,
   } = {},
 ) {
   const focusOverride = { value: null };
@@ -121,6 +122,7 @@ export function createDragDriver(
           now,
           geometryRegistry,
           pins: region === "dock" ? pins : undefined,
+          canopy,
         }),
       );
     }

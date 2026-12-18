@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "harness": "claude",
+  "action": "install",
+  "installed": true,
+  "managed": true,
+  "removed": false,
+  "shimDir": "/Users/dev/.claude-profiles/bin",
+  "shimPath": "/Users/dev/.claude-profiles/bin/claude",
+  "precedesInPath": false,
+  "resolvedCommand": "/Users/dev/.local/share/mise/installs/claude/latest/claude",
+  "realBinaryPath": "/Users/dev/.local/share/mise/installs/claude/latest/claude",
+  "pathExportHint": "export PATH=\"/Users/dev/.claude-profiles/bin:$PATH\""
+}

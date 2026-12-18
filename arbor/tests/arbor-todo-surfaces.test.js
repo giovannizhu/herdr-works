@@ -602,10 +602,12 @@ describe("Focus Dock Session menu direct To-Do integration", () => {
 
     const recentSpec = dockEnv.calls.overlays[0];
     const pinnedSpec = dockEnv.calls.overlays[1];
-    assert.equal(recentSpec.height, dockSessionMenuHeight({ zone: "recent" }));
-    assert.equal(recentSpec.height, sessionMenuHeight(recentSpec.props.sessionTarget));
-    assert.equal(pinnedSpec.height, dockSessionMenuHeight({ zone: "pinned" }));
-    assert.equal(pinnedSpec.height, sessionMenuHeight(pinnedSpec.props.sessionTarget));
+    // Claude pills reserve Restart with account (the sidebar shrinks it away without Accounts).
+    const withAccounts = { accounts: true };
+    assert.equal(recentSpec.height, dockSessionMenuHeight({ zone: "recent" }, withAccounts));
+    assert.equal(recentSpec.height, sessionMenuHeight(recentSpec.props.sessionTarget, withAccounts));
+    assert.equal(pinnedSpec.height, dockSessionMenuHeight({ zone: "pinned" }, withAccounts));
+    assert.equal(pinnedSpec.height, sessionMenuHeight(pinnedSpec.props.sessionTarget, withAccounts));
 
     // Toggle To-Do directly on the overlay sidebar controller with live snapshot.
     const recentTarget = recentSpec.props.sessionTarget;

@@ -6,6 +6,8 @@ import { normalizeStatus, statusRank } from "./agent-status.js";
 import { headlessTerminalTitle } from "./session-projection.js";
 import { DEFAULT_LOCALE, formatRelativeAge, t } from "./i18n.js";
 import { isMarkedRead, sessionStateStamp } from "./session-read.js";
+import { compareLastStateChangeAt } from "./last-state-change.js";
+import { holdComparator } from "./order-hold.js";
 
 const MAX_SNIPPET_CHARS = 128;
 
@@ -463,14 +465,16 @@ export function formatInboxDoneTooltip(item, locale = DEFAULT_LOCALE) {
   return parts.join(" · ");
 }
 
-function sortInboxItems(list) {
-  return list.sort(
-    (a, b) =>
-      b.lastMeaningfulTime - a.lastMeaningfulTime ||
-      b.leadSeq - a.leadSeq ||
-      a.workspaceName.localeCompare(b.workspaceName, undefined, { sensitivity: "base" }) ||
-      a.title.localeCompare(b.title, undefined, { sensitivity: "base" }),
-  );
+const compareInboxItems = (a, b) =>
+  compareLastStateChangeAt(a, b) ||
+  b.leadSeq - a.leadSeq ||
+  a.workspaceName.localeCompare(b.workspaceName, undefined, { sensitivity: "base" }) ||
+  a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
+
+// Newest Last State Change first; under an Order Hold, `heldKeys` (item keys as last shown) keep
+// their order and new items follow.
+function sortInboxItems(list, heldKeys = null) {
+  return list.sort(heldKeys ? holdComparator(heldKeys, (item) => item.key, compareInboxItems) : compareInboxItems);
 }
 
 function buildInboxBaseItem(ws, group, session) {
@@ -493,7 +497,7 @@ function buildInboxBaseItem(ws, group, session) {
     program: session.program,
     isAgent: Boolean(session.isAgent),
     focused: Boolean(session.focused),
-    lastMeaningfulTime: session.lastMeaningfulTime ?? 0,
+    lastStateChangeAt: session.lastStateChangeAt ?? null,
     leadSeq: session.leadSeq ?? 0,
     elapsedMs: Number.isFinite(session.elapsedMs) ? session.elapsedMs : null,
     relativeAge: session.relativeAge ?? "",
@@ -515,7 +519,11 @@ export function resolveSessionDoneStamp(session) {
   return sessionStateStamp({ seq: session?.leadSeq });
 }
 
-export function buildInbox(activeWorkspaces = [], { showInbox = true, dismissedDone = {}, locale = DEFAULT_LOCALE } = {}) {
+// `orderHold`: under an Order Hold, `{ blocked, done }` item keys as last shown; null sorts both.
+export function buildInbox(
+  activeWorkspaces = [],
+  { showInbox = true, dismissedDone = {}, locale = DEFAULT_LOCALE, orderHold = null } = {},
+) {
   const blockedItems = [];
   const doneItems = [];
 
@@ -556,8 +564,8 @@ export function buildInbox(activeWorkspaces = [], { showInbox = true, dismissedD
     }
   }
 
-  sortInboxItems(blockedItems);
-  sortInboxItems(doneItems);
+  sortInboxItems(blockedItems, orderHold?.blocked ?? null);
+  sortInboxItems(doneItems, orderHold?.done ?? null);
 
   const blockedCount = blockedItems.length;
   const doneCount = doneItems.length;

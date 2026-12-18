@@ -1,6 +1,8 @@
 // Pure GPUI-free contextual Quick Launch helpers for `arbor-pane`.
 // Plain ES module with zero UI/runtime imports; all host I/O is injected via ports.
 
+import { ARBOR_SIDEBAR_MOD, mountsMod } from "./layout-mounts.js";
+
 export const PANE_LAUNCH_POPUP_WIDTH = 248;
 export const PANE_LAUNCH_POPUP_HEIGHT = 360;
 export const PANE_MACHINE_SUMMARY_WIDTH = 380;
@@ -444,7 +446,7 @@ export function computePaneLaunchAnchor(
 export function buildPaneQuickLaunchOverlaySpec(target = {}, anchor = null) {
   const folder = normalizeLaunchFolder(target.folder) || "~";
   return {
-    mod: "arbor-sidebar",
+    mod: ARBOR_SIDEBAR_MOD,
     kind: "popup",
     width: PANE_LAUNCH_POPUP_WIDTH,
     height: PANE_LAUNCH_POPUP_HEIGHT,
@@ -460,6 +462,15 @@ export function buildPaneQuickLaunchOverlaySpec(target = {}, anchor = null) {
       spaceId: target.spaceId ?? null,
     },
   };
+}
+
+// Herdr's own new menu, opened the way Herdr's `tabs` mod opens it.
+const HERDR_NEW_MENU_SPEC = Object.freeze({ mod: "new-menu", kind: "popup", width: 250, height: 512 });
+
+/** A readable layout that mounts no `arbor-sidebar` (hidden counts as mounted): standalone Canopy. */
+function lacksArborSidebar(host) {
+  const layout = host.layout?.();
+  return Boolean(layout && typeof layout === "object") && !mountsMod(layout, ARBOR_SIDEBAR_MOD);
 }
 
 function readCachedKnownAgents(host, machine = null) {
@@ -498,7 +509,8 @@ export function handlePanePlusPress({
 
 /**
  * Dispatch a click on the pane header's `+` button:
- * - Plain click -> opens anchored `arbor-sidebar` quick-launch popup (`kind: "popup"`)
+ * - Plain click -> opens anchored `arbor-sidebar` quick-launch popup (`kind: "popup"`), or
+ *   Herdr's own `new-menu` popup when the layout mounts no `arbor-sidebar` (standalone Canopy)
  * - Alt+Click -> launches plain terminal directly into the pane's Workspace
  * - Shift+Click / Cmd(Ctrl)+Click -> launches primary coding agent directly (fetching
  *   `knownAgents({ on: machine })` via `spawn` when cache is cold, falling back to terminal)
@@ -563,7 +575,9 @@ export function dispatchPanePlusClick({
     return { action, dispatched: runDirect("terminal") };
   }
 
-  const spec = buildPaneQuickLaunchOverlaySpec(target, anchor);
+  const spec = lacksArborSidebar(host)
+    ? { ...HERDR_NEW_MENU_SPEC, ...(anchor ? { at: anchor } : {}) }
+    : buildPaneQuickLaunchOverlaySpec(target, anchor);
   host.openOverlay?.(spec);
   return { action: "menu", overlay: spec };
 }

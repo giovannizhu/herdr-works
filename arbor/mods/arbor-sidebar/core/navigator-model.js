@@ -5,6 +5,7 @@
 import { abbreviateHome, normalizePath, splitDisplayPath } from "./path-tree.js";
 import { normalizeLocale, t } from "./i18n.js";
 import { moreUrgentStatus, normalizeStatus } from "./agent-status.js";
+import { compareByLastStateChange } from "./last-state-change.js";
 
 export const SWITCHER_OVERLAY_KEY = "arbor-switcher";
 export const SWITCHER_DIALOG_SIZE = Object.freeze({ width: 720, height: 520 });
@@ -402,7 +403,7 @@ function itemFields(item) {
  * Rank Quick Switcher items. Every whitespace-separated token must match at least one
  * field (label, workspace, branch, path, machine, program). Empty query: blocked ("Needs you")
  * Sessions first, then Pinned items, then Workspaces / Branch Groups (Active before Dormant),
- * then other live Sessions.
+ * then other live Sessions. `recency` is a Last State Change (ADR 0018); null sorts as oldest.
  */
 export function rankSwitcherItems(items = [], query = "", { limit = 60 } = {}) {
   const tokens = String(query ?? "")
@@ -516,7 +517,7 @@ function topStatus(sessions) {
 }
 
 function latestOf(sessions) {
-  return [...sessions].sort((a, b) => (b.lastMeaningfulTime ?? 0) - (a.lastMeaningfulTime ?? 0))[0] ?? null;
+  return [...sessions].sort(compareByLastStateChange)[0] ?? null;
 }
 
 function focusTarget(s) {
@@ -559,7 +560,7 @@ export function buildSwitcherItems({ dockContext = null, pins = [], locale = "en
       status: ws.dormant ? null : (ws.status ?? null),
       dormant: Boolean(ws.dormant),
       pinned: pinnedWs.has(ws.key),
-      recency: latestOf(wsSessions)?.lastMeaningfulTime ?? 0,
+      recency: latestOf(wsSessions)?.lastStateChangeAt ?? null,
       focus: ws.dormant ? null : focusTarget(ws.latestSession) ?? (ws.primarySpaceId ? { spaceId: ws.primarySpaceId } : null),
     });
 
@@ -588,7 +589,7 @@ export function buildSwitcherItems({ dockContext = null, pins = [], locale = "en
           status: topStatus(g.sessions),
           dormant: false,
           pinned: false,
-          recency: latest?.lastMeaningfulTime ?? 0,
+          recency: latest?.lastStateChangeAt ?? null,
           focus: focusTarget(latest),
         });
       }
@@ -615,7 +616,7 @@ export function buildSwitcherItems({ dockContext = null, pins = [], locale = "en
       pinned: pinnedSessions.has(s.key ?? s.tabId),
       program: s.program?.name ?? null,
       programInfo: s.program ?? null,
-      recency: s.lastMeaningfulTime ?? 0,
+      recency: s.lastStateChangeAt ?? null,
       focus: focusTarget(s),
     });
   }

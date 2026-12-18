@@ -1,22 +1,22 @@
 // Arbor Settings dialog sub-view (`props().overlayMode === "settings"`, `<= 800` lines).
-// Three-tab shell: General, Bars & Detectors (`settings-canopy.js`), and Shortcuts (`settings-shortcuts.js`),
-// with Escape key dismissal and guarded destructive confirmations.
+// Built-in General and Shortcuts (`settings-shortcuts.js`) tabs; every other tab, Bars & Detectors
+// included, is a Settings Extension body hosted by its own mod (ADR 0017, ADR 0019).
+// Escape key dismissal and guarded destructive confirmations.
 
 import { div, svg } from "gpui-kit";
 import { Popover, Scrollbar, h_flex, v_flex } from "gpui-base";
 import { hexAlpha } from "./core/color.js";
 import { SUPPORTED_LOCALES, createTranslator } from "./core/i18n.js";
 import { alwaysGuardedTarget, createConfirmGuard } from "./core/confirm-guard.js";
-import {
-  flushAndClose,
-  flushAsync,
-  handleCanopyWindowMouseMove,
-  handleCanopyWindowMouseUp,
-  renderCanopyFooter,
-  renderCanopyTabBody,
-} from "./settings-canopy.js";
+import { flushAndClose, flushAsync } from "./settings-flush.js";
 import { renderShortcutsTabBody } from "./settings-shortcuts.js";
 import { renderNotificationsSection } from "./settings-notifications.js";
+import {
+  buildSettingsTabItems,
+  findSettingsExtension,
+  normalizeSettingsExtensions,
+  resolveSettingsTab,
+} from "./core/settings-extensions.js";
 import { RADIUS, SPACE, TYPE } from "./core/scale.js";
 
 const LANGUAGE_TRIGGER_WIDTH = 208;
@@ -27,27 +27,12 @@ const LANGUAGE_MENU_MAX_HEIGHT = 264;
 
 const stop = (_e, cx) => cx.stop_propagation();
 
-export function resolveSettingsActiveTab(rawTab) {
-  if (rawTab === "canopy" || rawTab === "bars") return "canopy";
-  if (rawTab === "shortcuts") return "shortcuts";
-  return "general";
-}
-
 export function handleSettingsKeyDown(e, cx, { overlayState, controller, close }) {
   const key = String(e?.key ?? "").toLowerCase();
   if (key !== "escape") return false;
   cx?.stop_propagation?.();
   if (overlayState?.languageMenuOpen) {
     overlayState.languageMenuOpen = false;
-    cx?.notify?.();
-    return true;
-  }
-  if (overlayState?.canopyDrag) {
-    overlayState.canopyDrag = null;
-    cx?.notify?.();
-    return true;
-  }
-  if (overlayState?.canopyResetGuard?.clear()) {
     cx?.notify?.();
     return true;
   }
@@ -115,12 +100,15 @@ function renderToggleCard(t, { id, title, description, enabled, onToggle }) {
     .child(renderTogglePill(t, enabled));
 }
 
-function renderSettingsTabBar(t, tr, activeTab, onSelectTab) {
-  const tabs = [
-    { id: "arbor-settings-tab-general", key: "general", label: tr("settings.tab.general") },
-    { id: "arbor-settings-tab-bars", key: "canopy", label: tr("settings.tab.bars") },
-    { id: "arbor-settings-tab-shortcuts", key: "shortcuts", label: tr("settings.tab.shortcuts") },
-  ];
+function renderSettingsTabBar(t, tr, activeTab, extensions, locale, onSelectTab) {
+  const tabs = buildSettingsTabItems({
+    builtinLabels: {
+      general: tr("settings.tab.general"),
+      shortcuts: tr("settings.tab.shortcuts"),
+    },
+    extensions,
+    locale,
+  });
   return h_flex()
     .id("arbor-settings-tabs").px(SPACE.s8).py(SPACE.s4).flex_none()
     .border_b(1).border_color(t.border).bg(t.popover)
@@ -130,7 +118,7 @@ function renderSettingsTabBar(t, tr, activeTab, onSelectTab) {
           tabs.map((tab) => {
             const selected = activeTab === tab.key;
             return div()
-              .id(tab.id).flex_1().h(26).rounded(RADIUS.md).flex().items_center().justify_center()
+              .id(tab.id).flex_1().min_w(0).h(26).px(SPACE.s3).rounded(RADIUS.md).flex().items_center().justify_center()
               .cursor_pointer().text_size(TYPE.md)
               .when(selected, (el) =>
                 el.bg(t.selected).border(1).border_color(t.accent).font_medium().text_color(t.foreground),
@@ -141,7 +129,7 @@ function renderSettingsTabBar(t, tr, activeTab, onSelectTab) {
               )
               .on_mouse_down("left", stop)
               .on_click((_e, clickCx) => onSelectTab(tab.key, clickCx))
-              .child(tab.label);
+              .child(div().min_w(0).truncate().child(tab.label));
           }),
         ),
     );
@@ -460,8 +448,20 @@ function renderGeneralTabBody({ overlayState, theme: t, tr, settings, controller
     .child(renderArchivedSection(t, tr, archived, controller, snapshot, overlayState));
 }
 
-export function renderSettingsDialog({ overlayState, theme: t, controller, snapshot, close }) {
-  const activeTab = resolveSettingsActiveTab(overlayState?.settingsTab);
+export function renderSettingsDialog({
+  overlayProps = null,
+  overlayState,
+  theme: t,
+  controller,
+  snapshot,
+  close,
+  openSettingsTab = null,
+}) {
+  const extensions = normalizeSettingsExtensions(
+    overlayState?.settingsExtensions ?? overlayProps?.settingsExtensions,
+  );
+  const chromeOnly = Boolean(overlayState?.settingsChromeOnly || overlayProps?.chromeOnly);
+  const activeTab = resolveSettingsTab(overlayState?.settingsTab ?? overlayProps?.settingsTab, extensions);
   const settings = controller.registry.getSettings();
   const tr = createTranslator(settings.locale);
 
@@ -473,16 +473,6 @@ export function renderSettingsDialog({ overlayState, theme: t, controller, snaps
     .text_size(TYPE.md)
     .when(Boolean(overlayState?.focusHandle), (el) => el.track_focus(overlayState.focusHandle))
     .on_key_down((e, keyCx) => handleSettingsKeyDown(e, keyCx, { overlayState, controller, close }))
-    .on_window_mouse_move((e, moveCx) => {
-      if (activeTab === "canopy") {
-        handleCanopyWindowMouseMove(e, moveCx, { overlayState, controller });
-      }
-    })
-    .on_window_mouse_up("left", (e, upCx) => {
-      if (activeTab === "canopy" || overlayState?.canopyDrag) {
-        handleCanopyWindowMouseUp(e, upCx, { overlayState, controller });
-      }
-    })
     .child(
       h_flex()
         .id("arbor-settings-header")
@@ -508,9 +498,7 @@ export function renderSettingsDialog({ overlayState, theme: t, controller, snaps
                 .on_click((_e, clickCx) => {
                   if (overlayState) {
                     overlayState.languageMenuOpen = false;
-                    overlayState.canopyDrag = null;
                     overlayState.forgetGuard?.clear();
-                    overlayState.canopyResetGuard?.clear();
                   }
                   flushAndClose(controller, clickCx, close);
                 })
@@ -519,39 +507,48 @@ export function renderSettingsDialog({ overlayState, theme: t, controller, snaps
         ),
     )
     .child(
-      renderSettingsTabBar(t, tr, activeTab, (nextTab, clickCx) => {
+      renderSettingsTabBar(t, tr, activeTab, extensions, settings.locale, (nextTab, clickCx) => {
+        if (nextTab === activeTab) {
+          overlayState?.focusHandle?.focus?.();
+          return;
+        }
         if (overlayState) {
-          overlayState.settingsTab = nextTab;
-          overlayState.canopyDrag = null;
           overlayState.languageMenuOpen = false;
           overlayState.forgetGuard?.clear();
-          overlayState.canopyResetGuard?.clear();
+        }
+        const nextIsExtension = Boolean(findSettingsExtension(nextTab, extensions));
+        if (chromeOnly || nextIsExtension) {
+          flushAsync(controller, clickCx);
+          if (typeof openSettingsTab === "function") {
+            openSettingsTab(nextTab, extensions);
+            return;
+          }
+        }
+        if (overlayState) {
+          overlayState.settingsTab = nextTab;
           overlayState.focusHandle?.focus?.();
         }
         clickCx.notify();
       }),
     )
-    .child(
-      div()
-        .flex_1().min_h(0).relative()
+    .when(!chromeOnly, (dialogEl) =>
+      dialogEl
         .child(
-          v_flex()
-            .id("arbor-settings-body")
-            .absolute().inset_0().px(SPACE.s8).py(SPACE.s6).gap(SPACE.s8).overflow_y_scroll()
-            .when(Boolean(overlayState?.scrollHandle), (el) => el.track_scroll(overlayState.scrollHandle))
-            .when(activeTab === "canopy", (el) =>
-              el.child(renderCanopyTabBody({ overlayState, theme: t, controller, snapshot })),
+          div()
+            .flex_1().min_h(0).relative()
+            .child(
+              v_flex()
+                .id("arbor-settings-body")
+                .absolute().inset_0().px(SPACE.s8).py(SPACE.s6).gap(SPACE.s8).overflow_y_scroll()
+                .when(Boolean(overlayState?.scrollHandle), (el) => el.track_scroll(overlayState.scrollHandle))
+                .when(activeTab === "shortcuts", (el) =>
+                  el.child(renderShortcutsTabBody({ theme: t, controller, snapshot })),
+                )
+                .when(activeTab === "general", (el) =>
+                  el.child(renderGeneralTabBody({ overlayState, theme: t, tr, settings, controller, snapshot, close })),
+                ),
             )
-            .when(activeTab === "shortcuts", (el) =>
-              el.child(renderShortcutsTabBody({ theme: t, controller, snapshot })),
-            )
-            .when(activeTab === "general", (el) =>
-              el.child(renderGeneralTabBody({ overlayState, theme: t, tr, settings, controller, snapshot, close })),
-            ),
-        )
-        .child(Scrollbar.vertical("arbor-settings-body").mode("always").absolute().inset_0()),
-    )
-    .when(activeTab === "canopy", (el) =>
-      el.child(renderCanopyFooter({ overlayState, theme: t, controller, snapshot })),
+            .child(Scrollbar.vertical("arbor-settings-body").mode("always").absolute().inset_0()),
+        ),
     );
 }

@@ -55,21 +55,11 @@ import { createSessionRenameCoordinator, locateLiveTarget, normalizeTitleInput }
 import { buildTodo, resolveTodoSessionKey } from "./session-todo.js";
 import { buildPeekOverlaySpec } from "./peek-spec.js";
 import { createSessionActions } from "./session-actions.js";
+import { ACCOUNT_STATE_KEY } from "./account-bridge.js";
 import { PINS_SHARED_KEY, createPinStore, pinRanks } from "./pin-store.js";
 import { createHostSidecar } from "./host-sidecar.js";
 import { terminalMachine } from "./live-terminal.js";
-import { DEFAULT_CANOPY_SETTINGS } from "./canopy-schema.js";
-import {
-  applyCanopyPreset as applyCanopyPresetPure,
-  moveCanopyChipAcrossBars as moveCanopyChipAcrossBarsPure,
-  moveCanopyChipToSlot,
-  moveCanopyChipToZone,
-  placeCanopyChip as placeCanopyChipPure,
-  removeCanopyChip as removeCanopyChipPure,
-  stepCanopyChip as stepCanopyChipPure,
-  toggleCanopyChip as toggleCanopyChipPure,
-} from "./canopy-composer.js";
-import { applyCanopyLayout } from "./canopy-layout.js";
+import { createCanopyStore } from "./canopy-store.js";
 import {
   buildSwitcherItems,
   buildSwitcherOverlaySpec,
@@ -79,6 +69,7 @@ import {
 import { createFolderNavigator } from "./navigator.js";
 import { DEFAULT_LOCALE, formatRelativeAge, normalizeLocale, t } from "./i18n.js";
 import { buildRailProjection } from "./rail.js";
+import { compareByLastStateChange } from "./last-state-change.js";
 import {
   DEFAULT_SIDEBAR_WIDTH,
   createSidebarChrome,
@@ -149,6 +140,24 @@ export function formatSessionTooltip(session, locale = DEFAULT_LOCALE) {
   return parts.join(" · ");
 }
 
+// Each parent's (Workspace or Branch Group) unpinned Session tab ids in on-screen order.
+function recordShownSessionOrder(workspaces) {
+  const order = new Map();
+  const record = (sessions) => {
+    for (const s of sessions ?? []) {
+      const zone = s.pinZone;
+      if (!zone?.parentKey || zone.pinned) continue;
+      if (!order.has(zone.parentKey)) order.set(zone.parentKey, []);
+      order.get(zone.parentKey).push(s.tabId);
+    }
+  };
+  for (const ws of workspaces) {
+    record(ws.sessions);
+    for (const bg of ws.branchGroups ?? []) record(bg.sessions);
+  }
+  return order;
+}
+
 export function createArborController(host = {}, options = {}) {
   const readList = (key) => {
     try {
@@ -187,9 +196,20 @@ export function createArborController(host = {}, options = {}) {
   // tabId -> name set by an explicit Arbor rename (wins even when it equals the program name).
   const explicitTabNames = new Map();
   const activityTracker = new Map();
+  // Order Hold: while on, each parent's unpinned Sessions keep the order last shown.
+  let orderHeld = false;
+  // Parent key (Workspace or Branch Group) -> its unpinned Session tab ids, as last shown.
+  let shownSessionOrder = new Map();
+  // Inbox item keys as last shown.
+  let shownInboxOrder = { blocked: [], done: [] };
   const gitResolver = createGitResolver(host, options.git);
   const storage = options.storage ?? createArborStorage(host, options.storageOptions);
   const registry = createWorkspaceRegistry(host, storage);
+  // The Canopy Store (ADR 0019) owns Canopy settings; the sidebar only hydrates it and reads it
+  // for system chrome and pane drag. arbor-status's composer is its one writer.
+  const canopyStore =
+    options.canopyStore ??
+    createCanopyStore(host, { readOnly: Boolean(options.storageOptions?.readOnly) });
   // The Pin Store (ADR 0011): every sidebar pin read and write goes through it, and the sidebar is
   // the region that persists the pin list into the Workspace registry.
   const pinStore = createPinStore({
@@ -240,6 +260,8 @@ export function createArborController(host = {}, options = {}) {
   // Session right-click menu actions (Peek, split, mark as read, resume command, restart).
   const sessionActions = createSessionActions(host, {
     resolveLiveResumeId: renameCoordinator.resolveLiveResumeId,
+    // Account Manager's shared state: the fast path for Account Restart's Accounts.
+    getAccountState: () => host.shared?.(ACCOUNT_STATE_KEY) ?? null,
     getKnownAgents: (machine) => getKnownAgents(machine),
     getLocale: () => normalizeLocale(registry.getSettings().locale),
     getDismissedDone: () => registry.getDismissedDone(),
@@ -318,7 +340,7 @@ export function createArborController(host = {}, options = {}) {
   function pruneActivityTracker(activeTabIds, now) {
     const maxAgeMs = 30 * 86400000;
     for (const [tabId, entry] of activityTracker.entries()) {
-      if (!activeTabIds.has(tabId) && now - entry.lastMeaningfulTime > maxAgeMs) {
+      if (!activeTabIds.has(tabId) && now - (entry.seenAt ?? 0) > maxAgeMs) {
         activityTracker.delete(tabId);
       }
     }
@@ -440,8 +462,10 @@ export function createArborController(host = {}, options = {}) {
       pins: { ranks, workspaceKeys: pinnedWorkspaceKeys },
       workspaceColors: registry.getWorkspaceColors(),
       reveal,
+      sessionOrderHold: orderHeld ? shownSessionOrder : null,
       now,
     });
+    shownSessionOrder = recordShownSessionOrder(tree.activeWorkspaces);
     const { workspaceCount, dormantCount, sessionCount, blockedCount } = tree.counts;
     const allActiveWorkspaces = tree.activeWorkspaces;
 
@@ -533,7 +557,12 @@ export function createArborController(host = {}, options = {}) {
       showInbox: currentSettings.showInbox,
       dismissedDone: registry.getDismissedDone(),
       locale,
+      orderHold: orderHeld ? shownInboxOrder : null,
     });
+    shownInboxOrder = {
+      blocked: inbox.blockedItems.map((item) => item.key),
+      done: inbox.doneItems.map((item) => item.key),
+    };
     const todo = buildTodo(allActiveWorkspaces, {
       todoMap: registry.getTodo(),
       locale,
@@ -572,7 +601,6 @@ export function createArborController(host = {}, options = {}) {
   function sync(snapshot = {}) {
     syncSidebarMode(snapshot);
     const vm = project(snapshot);
-    registry.publishCanopyIfNeeded?.();
     const orderKey = JSON.stringify(vm.agentOrder);
     if (orderKey !== lastAgentOrderKey) {
       lastAgentOrderKey = orderKey;
@@ -796,11 +824,7 @@ export function createArborController(host = {}, options = {}) {
         ? workspace.branchGroups.flatMap((bg) => bg.sessions ?? [])
         : (workspace.sessions ?? []);
     if (candidates.length > 0) {
-      const topSession = [...candidates].sort(
-        (a, b) =>
-          (b.lastMeaningfulTime ?? 0) - (a.lastMeaningfulTime ?? 0) ||
-          (b.leadSeq ?? 0) - (a.leadSeq ?? 0),
-      )[0];
+      const topSession = [...candidates].sort(compareByLastStateChange)[0];
       focusSession(topSession);
       return;
     }
@@ -1939,90 +1963,6 @@ export function createArborController(host = {}, options = {}) {
     });
   }
 
-  function getCanopySettings() {
-    return registry.getSettings().canopy;
-  }
-
-  function syncCanopyLayout(layout = null) {
-    return applyCanopyLayout(host, registry.getSettings().canopy, layout);
-  }
-
-  function updateCanopySettings(patch = {}, { layout = null, syncLayout = false } = {}) {
-    const nextSettings = registry.updateSettings({ canopy: patch });
-    const layoutCommands = syncLayout ? applyCanopyLayout(host, nextSettings.canopy, layout) : [];
-    return { settings: nextSettings, canopy: nextSettings.canopy, layoutCommands };
-  }
-
-  function toggleCanopyChip({ bar, zone = null, chipId, enabled = undefined } = {}) {
-    const nextCanopy = toggleCanopyChipPure(getCanopySettings(), { bar, zone, chipId, enabled });
-    return updateCanopySettings(nextCanopy, { syncLayout: false }).canopy;
-  }
-
-  function stepCanopyChip({ bar, zone, chipId, delta = 0 } = {}) {
-    const nextCanopy = stepCanopyChipPure(getCanopySettings(), { bar, zone, chipId, delta });
-    return updateCanopySettings(nextCanopy, { syncLayout: false }).canopy;
-  }
-
-  function moveCanopyChip({ bar, chipId, targetZone, slotIndex = null, targetIndex = null } = {}) {
-    const cur = getCanopySettings();
-    const nextCanopy =
-      slotIndex !== null && slotIndex !== undefined
-        ? moveCanopyChipToSlot(cur, { bar, chipId, targetZone, slotIndex })
-        : moveCanopyChipToZone(cur, { bar, chipId, targetZone, targetIndex });
-    return updateCanopySettings(nextCanopy, { syncLayout: false }).canopy;
-  }
-
-  function placeCanopyChip({ bar, zone = null, chipId, slotIndex = null } = {}) {
-    const nextCanopy = placeCanopyChipPure(getCanopySettings(), { bar, zone, chipId, slotIndex });
-    return updateCanopySettings(nextCanopy, { syncLayout: false }).canopy;
-  }
-
-  function removeCanopyChip({ bar, chipId } = {}) {
-    const nextCanopy = removeCanopyChipPure(getCanopySettings(), { bar, chipId });
-    return updateCanopySettings(nextCanopy, { syncLayout: false }).canopy;
-  }
-
-  function moveCanopyChipAcrossBars({ fromBar, chipId, toBar, toZone, slotIndex = null } = {}) {
-    const nextCanopy = moveCanopyChipAcrossBarsPure(getCanopySettings(), {
-      fromBar,
-      chipId,
-      toBar,
-      toZone,
-      slotIndex,
-    });
-    return updateCanopySettings(nextCanopy, { syncLayout: false }).canopy;
-  }
-
-  function applyCanopyPreset(presetKey, { layout = null } = {}) {
-    const nextCanopy = applyCanopyPresetPure(getCanopySettings(), presetKey);
-    return updateCanopySettings(nextCanopy, { layout, syncLayout: true });
-  }
-
-  function setCanopyPaneHeader({ position, reveal, layout = null } = {}) {
-    const patch = {};
-    if (position !== undefined) patch.position = position;
-    if (reveal !== undefined) patch.reveal = reveal;
-    return updateCanopySettings({ paneHeader: patch }, { layout, syncLayout: true });
-  }
-
-  function setCanopyStatusBarVisible(visible, { layout = null } = {}) {
-    return updateCanopySettings(
-      { statusBar: { visible: Boolean(visible) } },
-      { layout, syncLayout: true },
-    );
-  }
-
-  function setCanopySystem({ dockBadge, windowTitle } = {}) {
-    const patch = {};
-    if (dockBadge !== undefined) patch.dockBadge = Boolean(dockBadge);
-    if (windowTitle !== undefined) patch.windowTitle = Boolean(windowTitle);
-    return updateCanopySettings({ system: patch }, { syncLayout: false });
-  }
-
-  function resetCanopyDefaults({ layout = null } = {}) {
-    return updateCanopySettings(DEFAULT_CANOPY_SETTINGS, { layout, syncLayout: true });
-  }
-
   function triggerSystemNotificationTest() {
     if (typeof host.run !== "function") return false;
     host.run("arbor-toast.test-system-notification");
@@ -2043,6 +1983,11 @@ export function createArborController(host = {}, options = {}) {
     };
   }
 
+  /** Turn the Order Hold on (rows keep their on-screen order) or off (the next sync re-sorts). */
+  function setOrderHold(held) {
+    orderHeld = Boolean(held);
+  }
+
   function close() {
     gitResolver.close();
     snippetResolver.close();
@@ -2052,8 +1997,15 @@ export function createArborController(host = {}, options = {}) {
     ...sessionActions,
     /** The Workspace Registry (settings, Workspace entries, pins); views read and update it directly. */
     registry,
+    /** The Canopy Store (ADR 0019), read-only: views hydrate it and read Canopy settings from it. */
+    canopy: {
+      hydrate: () => canopyStore.hydrate(),
+      get: () => canopyStore.get(),
+      reconcileLayout: () => canopyStore.reconcileLayout(),
+    },
     project,
     sync,
+    setOrderHold,
     loadPersistence,
     flushPersistence,
     collectGitPlaces,
@@ -2105,19 +2057,6 @@ export function createArborController(host = {}, options = {}) {
     discoverRecentSessions,
     resumeHistorySession,
     resumeHistorySessionAsync,
-    updateCanopySettings,
-    toggleCanopyChip,
-    stepCanopyChip,
-    moveCanopyChip,
-    placeCanopyChip,
-    removeCanopyChip,
-    moveCanopyChipAcrossBars,
-    applyCanopyPreset,
-    setCanopyPaneHeader,
-    setCanopyStatusBarVisible,
-    setCanopySystem,
-    resetCanopyDefaults,
-    syncCanopyLayout,
     triggerSystemNotificationTest,
     getSystemNotificationTestStatus,
     getArchivedWorkspaces,

@@ -180,6 +180,7 @@ function makeSidebarSnapshot(now = 1_000_000) {
         status: "blocked",
         focused: true,
         seq: 10,
+        since: now - 2 * 60_000,
         program: { key: "claude", name: "Claude Code", agent: true, icon: "icons/claude.svg" },
       },
       {
@@ -191,6 +192,7 @@ function makeSidebarSnapshot(now = 1_000_000) {
         status: "working",
         focused: false,
         seq: 9,
+        since: now - 65_000,
         program: { key: "codex", name: "Codex", agent: true, icon: "icons/codex.svg" },
       },
       {
@@ -202,6 +204,7 @@ function makeSidebarSnapshot(now = 1_000_000) {
         status: "done",
         focused: false,
         seq: 8,
+        since: now - 3 * 60_000,
         program: { key: "claude", name: "Claude Code", agent: true, icon: "icons/claude.svg" },
       },
     ],
@@ -287,9 +290,10 @@ describe("Arbor Sidebar live locale switching across tree, Inbox, Rail, Quick La
     assert.equal(ws.inlineBranch, "feat/oauth");
     const idleSess = ws.sessions.find((s) => s.tabId === "tab-idle");
     const workingSess = ws.sessions.find((s) => s.tabId === "tab-working");
-    assert.equal(idleSess.relativeAge, "刚刚");
-    assert.match(formatSessionTooltip(idleSess, "zh-CN"), /空闲.*⎇ feat\/oauth.*活跃于 刚刚/);
-    assert.match(formatSessionTooltip(idleSess, "en"), /Idle.*⎇ feat\/oauth.*Active just now/);
+    // A plain terminal has no Last State Change, so its tooltip carries no age (ADR 0018).
+    assert.equal(idleSess.relativeAge, null);
+    assert.equal(formatSessionTooltip(idleSess, "zh-CN"), "zsh · 空闲 · ⎇ feat/oauth");
+    assert.equal(formatSessionTooltip(idleSess, "en"), "zsh · Idle · ⎇ feat/oauth");
     assert.match(formatSessionTooltip(workingSess, "zh-CN"), /Refactor middleware · 运行中 · ⎇ feat\/oauth · 活跃于 1 分钟前/);
 
     // Narrow Rail projects in zh-CN

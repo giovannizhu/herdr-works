@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "harness": "claude",
+  "account": "pending",
+  "configDir": "/home/dev/.claude-profiles/pending/home",
+  "created": true,
+  "keyReplaced": false,
+  "endpoint": {
+    "displayName": "pending",
+    "baseUrl": "https://gateway.example.net",
+    "models": {
+      "fable": "",
+      "haiku": "",
+      "main": "",
+      "opus": "",
+      "sonnet": "",
+      "subagent": ""
+    },
+    "effort": "",
+    "auth": "bearer",
+    "keySource": "stored",
+    "keyEnv": "",
+    "keyStore": "",
+    "keyState": "missing"
+  }
+}

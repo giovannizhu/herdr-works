@@ -788,7 +788,7 @@ describe("Session History — 20-item / 30-day pruning, resume commands, and tra
               isAgent: true,
               program: { key: "pi", name: "Pi", agent: true },
               title: "Deploy checks",
-              lastMeaningfulTime: now - 60_000,
+              lastStateChangeAt: now - 60_000,
               splitAgents: [],
             },
           ],

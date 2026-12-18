@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "harness": "antigravity",
+  "account": "work",
+  "configDir": "/Users/dev/.gemini/agy-profiles/work",
+  "sync": {
+    "account": "work",
+    "linked": [
+      "conversations",
+      "skills"
+    ],
+    "unshared": [],
+    "overwritten": [],
+    "deferred": ""
+  }
+}

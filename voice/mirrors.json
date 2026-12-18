@@ -1,0 +1,144 @@
+{
+  "groups": [
+    {
+      "file": "setup-host.js",
+      "mods": [
+        "voice",
+        "voice-settings"
+      ]
+    },
+    {
+      "file": "core/capsule.js",
+      "mods": [
+        "voice",
+        "voice-settings"
+      ]
+    },
+    {
+      "file": "core/host-scripts.js",
+      "mods": [
+        "voice",
+        "voice-settings"
+      ]
+    },
+    {
+      "file": "core/i18n.js",
+      "mods": [
+        "voice",
+        "voice-settings"
+      ]
+    },
+    {
+      "file": "core/keys.js",
+      "mods": [
+        "voice",
+        "voice-settings"
+      ]
+    },
+    {
+      "file": "core/level.js",
+      "mods": [
+        "voice",
+        "voice-settings"
+      ]
+    },
+    {
+      "file": "core/locales/de.js",
+      "mods": [
+        "voice",
+        "voice-settings"
+      ]
+    },
+    {
+      "file": "core/locales/en.js",
+      "mods": [
+        "voice",
+        "voice-settings"
+      ]
+    },
+    {
+      "file": "core/locales/es.js",
+      "mods": [
+        "voice",
+        "voice-settings"
+      ]
+    },
+    {
+      "file": "core/locales/fr.js",
+      "mods": [
+        "voice",
+        "voice-settings"
+      ]
+    },
+    {
+      "file": "core/locales/ja.js",
+      "mods": [
+        "voice",
+        "voice-settings"
+      ]
+    },
+    {
+      "file": "core/locales/ko.js",
+      "mods": [
+        "voice",
+        "voice-settings"
+      ]
+    },
+    {
+      "file": "core/locales/zh-CN.js",
+      "mods": [
+        "voice",
+        "voice-settings"
+      ]
+    },
+    {
+      "file": "core/locales/zh-TW.js",
+      "mods": [
+        "voice",
+        "voice-settings"
+      ]
+    },
+    {
+      "file": "core/models.js",
+      "mods": [
+        "voice",
+        "voice-settings"
+      ]
+    },
+    {
+      "file": "core/settings.js",
+      "mods": [
+        "voice",
+        "voice-settings"
+      ]
+    },
+    {
+      "file": "core/setup-scripts.js",
+      "mods": [
+        "voice",
+        "voice-settings"
+      ]
+    },
+    {
+      "file": "core/setup.js",
+      "mods": [
+        "voice",
+        "voice-settings"
+      ]
+    },
+    {
+      "file": "core/text.js",
+      "mods": [
+        "voice",
+        "voice-settings"
+      ]
+    },
+    {
+      "file": "x.svg",
+      "mods": [
+        "voice",
+        "voice-settings"
+      ]
+    }
+  ]
+}

@@ -421,7 +421,7 @@ describe("Narrow Rail & Expanded Sidebar — unified Settings icons and connecte
 
   it("takes the connected-host emerald from readyInk in settings-canopy (tree, rail and arbor-status too)", () => {
     // The shared scale's readyInk owns the #26864e / #3fae6a pair; no surface keeps its own copy.
-    const src = fs.readFileSync(new URL("../mods/arbor-sidebar/settings-canopy.js", import.meta.url), "utf8");
+    const src = fs.readFileSync(new URL("../mods/arbor-status/settings-canopy.js", import.meta.url), "utf8");
     assert.match(src, /\breadyInk\(t\)/);
     assert.equal(/#26864e|#3fae6a|#15803d|#34d399/i.test(src), false, "settings-canopy must not keep a hard-coded emerald");
   });

@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "cliVersion": "0.1.0",
+  "platform": "linux",
+  "headless": true,
+  "harnesses": {
+    "antigravity": {
+      "id": "antigravity",
+      "displayName": "Antigravity",
+      "installed": true,
+      "binaryPath": "/home/dev/.local/bin/agy",
+      "defaultHome": "/home/dev/.gemini/antigravity-cli",
+      "profilesRoot": "/home/dev/.gemini/agy-profiles",
+      "pointerPath": "/home/dev/.gemini/agy-profiles/selected",
+      "activeAccount": "default",
+      "activePointer": {
+        "state": "ok",
+        "value": "default",
+        "detail": ""
+      },
+      "capabilities": {
+        "quota": true,
+        "shellInit": true,
+        "shim": true,
+        "loginPty": true,
+        "liveSessions": true,
+        "magpieLinks": false,
+        "apiEndpoints": false
+      },
+      "routing": {
+        "mode": "explicit-only",
+        "healthy": true,
+        "shell": "bash",
+        "shellHookDetected": false,
+        "shellHookActive": false,
+        "shellProbed": false,
+        "claudeCommandType": "",
+        "shimInstalled": false,
+        "shimPath": "/home/dev/.gemini/agy-profiles/bin/agy",
+        "resolvedCommand": "/home/dev/.local/bin/agy",
+        "warningCode": null,
+        "warningDetail": null
+      },
+      "accounts": [
+        {
+          "id": "default",
+          "kind": "oauth-profile",
+          "label": "Default",
+          "isDefault": true,
+          "status": "ready",
+          "configDir": "/home/dev/.gemini/antigravity-cli",
+          "loggedIn": true,
+          "credentialSource": "file",
+          "email": "agy-primary@example.com",
+          "org": "",
+          "plan": "",
+          "identitySubtitle": "agy-primary@example.com",
+          "syncState": "source",
+          "capabilities": {
+            "canSetDefault": true,
+            "canLaunchTab": true,
+            "canSignIn": true,
+            "canSync": false,
+            "canRemove": false,
+            "canProbeQuota": true
+          },
+          "liveSessions": [],
+          "lastLaunchedAt": ""
+        },
+        {
+          "id": "acc2",
+          "kind": "oauth-profile",
+          "label": "acc2",
+          "isDefault": false,
+          "status": "ready",
+          "configDir": "/home/dev/.gemini/agy-profiles/acc2",
+          "loggedIn": true,
+          "credentialSource": "file",
+          "email": "agy-backup@example.com",
+          "org": "",
+          "plan": "",
+          "identitySubtitle": "agy-backup@example.com",
+          "syncState": "synced",
+          "capabilities": {
+            "canSetDefault": true,
+            "canLaunchTab": true,
+            "canSignIn": true,
+            "canSync": true,
+            "canRemove": true,
+            "canProbeQuota": true
+          },
+          "liveSessions": [],
+          "lastLaunchedAt": ""
+        },
+        {
+          "id": "work",
+          "kind": "oauth-profile",
+          "label": "work",
+          "isDefault": false,
+          "status": "needs_auth",
+          "configDir": "/home/dev/.gemini/agy-profiles/work",
+          "loggedIn": false,
+          "credentialSource": "",
+          "email": "",
+          "org": "",
+          "plan": "",
+          "identitySubtitle": "",
+          "syncState": "synced",
+          "capabilities": {
+            "canSetDefault": true,
+            "canLaunchTab": true,
+            "canSignIn": true,
+            "canSync": true,
+            "canRemove": true,
+            "canProbeQuota": true
+          },
+          "liveSessions": [],
+          "lastLaunchedAt": ""
+        }
+      ],
+      "compatibility": {
+        "compatible": true
+      },
+      "suggestion": {
+        "fromAccount": "default",
+        "toAccount": "acc2",
+        "toUsedPct": 15,
+        "window": {
+          "id": "gemini-5h",
+          "label": "5h",
+          "usedPct": 95,
+          "resetsAt": 1893474000000,
+          "group": "Gemini Models"
+        }
+      }
+    }
+  }
+}

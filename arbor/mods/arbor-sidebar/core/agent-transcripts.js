@@ -7,7 +7,7 @@
 //   key, displayName, defaultRun        program identity and its plain launch argv
 //   resumeArgv(run, id)                 argv that resumes conversation `id`
 //   argvConversationId(argv)            the conversation id an argv names unambiguously (UUID)
-//   locate(host, opts)                  -> { conversationId, path | null } | null for a live process
+//   locate(host, opts)                  -> { conversationId, path | null, accountId? } | null for a live process
 //   readTurns(text, { partial })        transcript tail -> { prompt, reply, interim, activity,
 //                                         turnOpen, pendingTool }
 //   historyEntries(text, opts)          native file text -> Session History entries (with titles)
@@ -592,13 +592,30 @@ function aggregateTelemetryUsage({
 
 // $1 = pid or "", $2 = explicit conversation id or "", $3.. = candidate encoded project dirs.
 // Claude keeps `{ pid, sessionId, cwd }` per running process in `~/.claude/sessions/<pid>.json`
-// (exact even with several Sessions in one folder). Prints the conversation id, then its
-// transcript path ("" while Claude has not written it yet). Exit 4 when unknown.
+// (exact even with several Sessions in one folder), or in `<root>/*/home/sessions/<pid>.json`
+// for an account manager's isolated profiles, where `<root>` follows the account manager's own
+// rule (HERDR_ACCOUNTS_CLAUDE_ROOT, else CLAUDE_PROFILES_ROOT, else ~/.claude-profiles).
+// Prints the conversation id, then its transcript path ("" while Claude has not written it yet),
+// then the Account whose registry holds the process ("default", the profile folder name, or ""
+// with no registry hit or no `profile.json` ownership marker beside the profile's `home`: a
+// hand-made folder names no Account), then `<root>`. Exit 4 when unknown.
 const CLAUDE_LOCATE_SCRIPT = [
-  'id=""; rc=""; f="$HOME/.claude/sessions/$1.json"',
-  'if [ -n "$1" ] && [ -f "$f" ]; then',
-  '  id=$(sed -n \'s/.*"sessionId"[[:space:]]*:[[:space:]]*"\\([0-9a-fA-F-]*\\)".*/\\1/p\' "$f" | head -n 1)',
-  '  rc=$(sed -n \'s/.*"cwd"[[:space:]]*:[[:space:]]*"\\([^"]*\\)".*/\\1/p\' "$f" | head -n 1)',
+  'id=""; rc=""; owner=""',
+  'root=${HERDR_ACCOUNTS_CLAUDE_ROOT:-${CLAUDE_PROFILES_ROOT:-$HOME/.claude-profiles}}',
+  '[ "$root" = / ] || root=${root%/}',
+  'if [ -n "$1" ]; then',
+  '  for f in "$HOME/.claude/sessions/$1.json" "$root"/*/home/sessions/"$1".json; do',
+  '    [ -f "$f" ] || continue',
+  '    id=$(sed -n \'s/.*"sessionId"[[:space:]]*:[[:space:]]*"\\([0-9a-fA-F-]*\\)".*/\\1/p\' "$f" | head -n 1)',
+  '    if [ -n "$id" ]; then',
+  '      rc=$(sed -n \'s/.*"cwd"[[:space:]]*:[[:space:]]*"\\([^"]*\\)".*/\\1/p\' "$f" | head -n 1)',
+  '      case "$f" in',
+  '        "$HOME/.claude/sessions/"*) owner=default ;;',
+  '        *) d=${f%/home/sessions/*}; [ -f "$d/profile.json" ] && owner=${d##*/} ;;',
+  '      esac',
+  '      break',
+  '    fi',
+  '  done',
   'fi',
   '[ -n "$id" ] || id="$2"',
   '[ -n "$id" ] || exit 4',
@@ -609,7 +626,7 @@ const CLAUDE_LOCATE_SCRIPT = [
   '  [ -f "$HOME/.claude/projects/$enc/$id.jsonl" ] && { p="$HOME/.claude/projects/$enc/$id.jsonl"; break; }',
   'done',
   '[ -n "$p" ] || p=$(ls -t "$HOME"/.claude/projects/*/"$id".jsonl 2>/dev/null | head -n 1)',
-  'printf "%s\\n%s\\n" "$id" "$p"',
+  'printf "%s\\n%s\\n%s\\n%s\\n" "$id" "$p" "$owner" "$root"',
 ].join("\n");
 
 // Ensures the file ends with a newline before appending one JSON line ($f = file, $line = line).
@@ -909,6 +926,55 @@ async function discoverClaude(host, { targetFolders = [], home = "", machine = n
   return recentFirst(results, now);
 }
 
+async function readClaudeSessionRegistry(host, filePath) {
+  try {
+    const raw = await host.readTextFile(filePath);
+    if (typeof raw !== "string" || !raw.trim()) return null;
+    const doc = JSON.parse(raw);
+    const sessionId = typeof doc?.sessionId === "string" && doc.sessionId.trim() ? doc.sessionId.trim() : null;
+    if (!sessionId) return null;
+    const cwd = typeof doc?.cwd === "string" ? doc.cwd : "";
+    return { sessionId, cwd };
+  } catch {
+    return null;
+  }
+}
+
+// Native Windows runs no locate script, so the account manager's root rule (HERDR_ACCOUNTS_CLAUDE_ROOT,
+// else CLAUDE_PROFILES_ROOT, else ~/.claude-profiles) reads both variables through one PowerShell call,
+// once per host: Herdr's environment does not change while it runs. A failed read is not cached.
+const WINDOWS_PROFILES_ROOT_PS = "Write-Output $env:HERDR_ACCOUNTS_CLAUDE_ROOT; Write-Output $env:CLAUDE_PROFILES_ROOT";
+const windowsProfilesRoots = new WeakMap(); // host -> Promise<string | null>
+
+async function nativeWindowsClaudeProfilesRoot(host, normHome) {
+  const fallback = `${normHome}/.claude-profiles`;
+  if (typeof host?.exec !== "function") return fallback;
+  let pending = windowsProfilesRoots.get(host);
+  if (!pending) {
+    pending = (async () => {
+      try {
+        const res = await host.exec("powershell", ["-NoProfile", "-Command", WINDOWS_PROFILES_ROOT_PS], {
+          timeout: SHELL_TIMEOUT_MS,
+        });
+        if (res?.code !== 0) return null;
+        const raw = String(res.stdout ?? "").split(/\r?\n/).map((l) => l.trim()).find(Boolean) ?? "";
+        return raw;
+      } catch {
+        return null;
+      }
+    })();
+    windowsProfilesRoots.set(host, pending);
+  }
+  const raw = await pending;
+  if (raw === null) {
+    windowsProfilesRoots.delete(host);
+    return fallback;
+  }
+  if (!raw) return fallback;
+  const root = normalizePath(raw.startsWith("~/") || raw.startsWith("~\\") ? `${normHome}/${raw.slice(2)}` : raw);
+  return root && root !== "/" ? root.replace(/\/+$/, "") : fallback;
+}
+
 async function locateClaude(
   host,
   { machine = null, platform = "", wsl = undefined, home = "", pid = null, cwd = "", argv = null, explicitId = null } = {},
@@ -921,24 +987,63 @@ async function locateClaude(
     if (!normHome) return null;
     let id = null;
     let regCwd = "";
+    let owner = "";
+    let ownerRoot = "";
     if (fgPid && typeof host?.readTextFile === "function") {
-      try {
-        const doc = JSON.parse(await host.readTextFile(`${normHome}/.claude/sessions/${fgPid}.json`));
-        if (typeof doc?.sessionId === "string" && doc.sessionId.trim()) id = doc.sessionId.trim();
-        if (typeof doc?.cwd === "string") regCwd = doc.cwd;
-      } catch {}
+      let found = await readClaudeSessionRegistry(host, `${normHome}/.claude/sessions/${fgPid}.json`);
+      if (found) owner = "default";
+      else {
+        const profilesRoot = await nativeWindowsClaudeProfilesRoot(host, normHome);
+        const profiles = (await listDirNames(host, profilesRoot))
+          .filter((name) => name && name !== "." && name !== ".." && !name.includes("/") && !name.includes("\\"))
+          .sort();
+        for (const profile of profiles) {
+          found = await readClaudeSessionRegistry(host, `${profilesRoot}/${profile}/home/sessions/${fgPid}.json`);
+          if (found) {
+            // Only the account manager's ownership marker makes the folder an Account.
+            if (await hasProfileMarker(host, `${profilesRoot}/${profile}`)) {
+              owner = profile;
+              ownerRoot = profilesRoot;
+            }
+            break;
+          }
+        }
+      }
+      if (found) {
+        id = found.sessionId;
+        regCwd = found.cwd;
+      }
     }
     id = id ?? explicit;
     const dir = encodeClaudeProjectPath(regCwd) || encodedDirs[0];
     if (!id) return null;
-    return { conversationId: id, path: dir ? `${normHome}/.claude/projects/${dir}/${id}.jsonl` : null };
+    return withOwner({ conversationId: id, path: dir ? `${normHome}/.claude/projects/${dir}/${id}.jsonl` : null }, owner, ownerRoot);
   }
   const res = await runShell(host, CLAUDE_LOCATE_SCRIPT, "arbor-claude-locate", [fgPid, explicit ?? "", ...encodedDirs], {
     machine,
   });
   if (res?.code !== 0) return null;
   const [id, path] = firstLines(res.stdout);
-  return id ? { conversationId: id, path: path || null } : null;
+  const [, , owner = "", root = ""] = String(res.stdout ?? "").split("\n").map((l) => l.trim());
+  return id ? withOwner({ conversationId: id, path: path || null }, owner, root) : null;
+}
+
+async function hasProfileMarker(host, dir) {
+  try {
+    const raw = await host.readTextFile(`${dir}/profile.json`);
+    return typeof raw === "string" && raw.trim().length > 0;
+  } catch {
+    return false;
+  }
+}
+
+// `accountId`: the Account whose private session registry holds the live process ("default" for
+// Claude's own home, else the isolated profile's folder name), only when a registry entry matched.
+// `accountRoot`: the profiles root that isolated Account was found under (never for "default"),
+// so a caller can refuse an owner found under a root other than the account manager's.
+function withOwner(located, owner, root = "") {
+  if (!owner) return located;
+  return owner !== "default" && root ? { ...located, accountId: owner, accountRoot: root } : { ...located, accountId: owner };
 }
 
 async function writeClaudeTitle(host, { machine = null, conversationId, title = "", cwd = "" } = {}) {

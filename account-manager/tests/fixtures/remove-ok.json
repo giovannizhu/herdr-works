@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "harness": "claude",
+  "removed": "work",
+  "pointerCleared": false,
+  "keychainDeleted": true,
+  "secretDeleted": true
+}

@@ -1,0 +1,6 @@
+{
+  "global": {
+    "cmd-shift-space": "voice.toggle",
+    "cmd-alt-shift-space": "voice.capsule"
+  }
+}

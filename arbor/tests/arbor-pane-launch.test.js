@@ -408,6 +408,7 @@ describe("arbor-pane Quick Launch — drag cancellation & end-to-end click dispa
     platform = "macos",
     home = "/Users/alice",
     knownAgents = async () => [],
+    layout = { id: "root", type: "row", children: [{ id: "sidebar", content: { mod: "arbor-sidebar" } }] },
   } = {}) {
     const sharedMap = new Map(Object.entries(shared));
     const runs = [];
@@ -424,6 +425,7 @@ describe("arbor-pane Quick Launch — drag cancellation & end-to-end click dispa
         home: () => home,
         window: () => ({ platform, visible: true }),
         settings: () => ({ zoom: 1 }),
+        layout: () => layout,
         shared: (k) => sharedMap.get(k),
         setShared: (k, v) => sharedMap.set(k, v),
         run: (cmd, args) => runs.push({ cmd, args }),
@@ -621,6 +623,57 @@ describe("arbor-pane Quick Launch — drag cancellation & end-to-end click dispa
         },
       },
     ]);
+  });
+});
+
+describe("arbor-pane + New without arbor-sidebar (standalone Canopy)", () => {
+  const target = {
+    kind: "workspace",
+    workspaceKey: "local:/Users/alice/Projects/api",
+    name: "api",
+    folder: "/Users/alice/Projects/api",
+    machine: null,
+    branch: "main",
+    spaceId: "sp-local",
+  };
+  const ownLayout = {
+    id: "root",
+    type: "column",
+    children: [
+      { id: "main", content: { tab: "active", pane: {} } },
+      { id: "status", content: { mod: "arbor-status" } },
+    ],
+  };
+  const hostWith = (layout) => {
+    const overlays = [];
+    const runs = [];
+    const host = {
+      spaces: () => [],
+      panes: () => [],
+      window: () => ({ platform: "macos" }),
+      layout: () => layout,
+      run: (cmd, args) => runs.push({ cmd, args }),
+      openOverlay: (spec) => overlays.push(spec),
+    };
+    return { host, overlays, runs };
+  };
+
+  it("opens Herdr's own new menu at the + button on a plain click", () => {
+    const { host, overlays, runs } = hostWith(ownLayout);
+    dispatchPanePlusClick({ host, target, modifiers: {}, anchor: { x: 986, y: 68 } });
+    assert.deepEqual(overlays, [{ mod: "new-menu", kind: "popup", width: 250, height: 512, at: { x: 986, y: 68 } }]);
+    assert.deepEqual(runs, []);
+  });
+
+  it("keeps Arbor's Quick Launch popup while the layout mounts arbor-sidebar, even hidden", () => {
+    const hiddenSidebar = {
+      ...ownLayout,
+      children: [{ id: "sidebar", hidden: true, content: { mod: "arbor-sidebar" } }, ...ownLayout.children],
+    };
+    const { host, overlays } = hostWith(hiddenSidebar);
+    dispatchPanePlusClick({ host, target, modifiers: {}, anchor: { x: 986, y: 68 } });
+    assert.equal(overlays[0].mod, "arbor-sidebar");
+    assert.equal(overlays[0].props.overlayMode, "quick-launch");
   });
 });
 

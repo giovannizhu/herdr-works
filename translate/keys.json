@@ -1,0 +1,6 @@
+{
+  "global": {
+    "cmd-shift-y": "mod.open:translate",
+    "alt-shift-t": "mod.open:translate"
+  }
+}

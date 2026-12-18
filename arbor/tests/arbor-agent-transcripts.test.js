@@ -28,14 +28,19 @@ function makeHost(home, { env = {}, noPython = false } = {}) {
   return {
     calls,
     async exec(cmd, args = [], opts = {}) {
-      calls.push({ cmd, name: cmd === "sh" ? args[2] : cmd, script: cmd === "sh" ? args[1] : null, argv: args.slice(3), on: opts.on ?? null });
-      if (noPython && cmd === "python3") return { code: 127, stdout: "" };
+      const entry = { cmd, name: cmd === "sh" ? args[2] : cmd, script: cmd === "sh" ? args[1] : null, argv: args.slice(3), on: opts.on ?? null, code: null };
+      calls.push(entry);
+      if (noPython && cmd === "python3") {
+        entry.code = 127;
+        return { code: 127, stdout: "" };
+      }
       const res = spawnSync(cmd, args, {
         encoding: "utf8",
         env: { PATH: process.env.PATH, HOME: home, LANG: "C", ...env },
         timeout: opts.timeout ?? 5000,
       });
-      return { code: res.status ?? 1, stdout: res.stdout ?? "", stderr: res.stderr ?? "" };
+      entry.code = res.status ?? 1;
+      return { code: entry.code, stdout: res.stdout ?? "", stderr: res.stderr ?? "" };
     },
     async readTextFile(p) {
       return fs.readFileSync(p, "utf8");
@@ -164,6 +169,7 @@ describe("Claude Code adapter", () => {
     assert.deepEqual(located, {
       conversationId: CLAUDE_ID,
       path: path.join(home, ".claude/projects/-work-repo", `${CLAUDE_ID}.jsonl`),
+      accountId: "default",
     });
     assert.equal(host.calls[0].name, "arbor-claude-locate");
     assert.equal(host.calls[0].on, "vps");
@@ -184,8 +190,178 @@ describe("Claude Code adapter", () => {
     assert.deepEqual(await claude.locate(host, { pid: 4102, cwd: "/work/repo" }), {
       conversationId: "33333333-3333-4333-8333-333333333333",
       path: null,
+      accountId: "default",
     });
     assert.equal(await claude.locate(host, { pid: 77, cwd: "/work/repo", argv: ["claude", "-r", "login bug"] }), null);
+  });
+
+  it("falls back to ~/.claude-profiles/*/home/sessions/<pid>.json on POSIX while preferring ~/.claude/sessions", async (t) => {
+    const spacedRoot = path.join(home, "Alice Home");
+    fs.mkdirSync(spacedRoot, { recursive: true });
+    t.after(() => fs.rmSync(spacedRoot, { recursive: true, force: true }));
+    const host = makeHost(spacedRoot);
+
+    // Neither default nor .claude-profiles exists -> exit 4 -> null
+    assert.equal(await claude.locate(host, { pid: 5200, cwd: "/Users/alice/app" }), null);
+    assert.equal(host.calls.at(-1).name, "arbor-claude-locate");
+    assert.equal(host.calls.at(-1).code, 4);
+
+    const profileId = "44444444-5555-4666-8777-888888888888";
+    const defaultId = "99999999-aaaa-4bbb-8ccc-dddddddddddd";
+    write(
+      path.join(spacedRoot, ".claude-profiles/alpha/home/sessions/9999.json"),
+      L({ pid: 9999, sessionId: "aaaaaaaa-1111-4222-8333-444444444444", cwd: "/Users/alice/other" }),
+    );
+    write(path.join(spacedRoot, ".claude-profiles/broken/home/sessions/5201.json"), "{not-valid");
+    write(
+      path.join(spacedRoot, ".claude-profiles/work/home/sessions/5201.json"),
+      L({ pid: 5201, sessionId: profileId, cwd: "/Users/alice/app" }),
+    );
+    write(path.join(spacedRoot, ".claude-profiles/work/profile.json"), L({ version: 1, accountId: "work" }));
+    write(
+      path.join(spacedRoot, ".claude/projects/-Users-alice-app", `${profileId}.jsonl`),
+      `${L({ type: "user" })}\n`,
+    );
+
+    // Fallback hit across multiple profiles (skipping unrelated & malformed entries)
+    const fromProfile = await claude.locate(host, { machine: "vps", pid: 5201, cwd: "/Users/alice/elsewhere" });
+    assert.deepEqual(fromProfile, {
+      conversationId: profileId,
+      path: path.join(spacedRoot, ".claude/projects/-Users-alice-app", `${profileId}.jsonl`),
+      accountId: "work",
+      accountRoot: path.join(spacedRoot, ".claude-profiles"),
+    });
+    assert.equal(host.calls.at(-1).on, "vps");
+
+    // Miss when profiles exist but none owns the pid
+    assert.equal(await claude.locate(host, { pid: 5299, cwd: "/Users/alice/app" }), null);
+    assert.equal(host.calls.at(-1).code, 4);
+
+    // Default ~/.claude/sessions/<pid>.json wins when both default and profile exist
+    write(
+      path.join(spacedRoot, ".claude/sessions/5201.json"),
+      L({ pid: 5201, sessionId: defaultId, cwd: "/Users/alice/default-app" }),
+    );
+    write(
+      path.join(spacedRoot, ".claude/projects/-Users-alice-default-app", `${defaultId}.jsonl`),
+      `${L({ type: "user" })}\n`,
+    );
+    const fromDefault = await claude.locate(host, { pid: 5201, cwd: "/Users/alice/app" });
+    assert.deepEqual(fromDefault, {
+      conversationId: defaultId,
+      path: path.join(spacedRoot, ".claude/projects/-Users-alice-default-app", `${defaultId}.jsonl`),
+      accountId: "default",
+    });
+  });
+
+  it("falls back to ~/.claude-profiles/*/home/sessions/<pid>.json on native Windows while preferring ~/.claude/sessions", async () => {
+    const profileId = "55555555-6666-4777-8888-999999999999";
+    const defaultId = "77777777-8888-4999-8aaa-bbbbbbbbbbbb";
+    const explicitId = "88888888-9999-4aaa-8bbb-cccccccccccc";
+
+    const makeWinHost = ({ files = {}, dirs = {}, omitReaddir = false } = {}) => {
+      const execCalls = [];
+      const readdirCalls = [];
+      return {
+        execCalls,
+        readdirCalls,
+        settings: () => ({}),
+        async exec(cmd, args) {
+          execCalls.push({ cmd, args });
+          return { code: 1, stdout: "" };
+        },
+        async readTextFile(p) {
+          if (files[p] instanceof Error) throw files[p];
+          return Object.prototype.hasOwnProperty.call(files, p) ? files[p] : null;
+        },
+        ...(omitReaddir
+          ? {}
+          : {
+              async readdir(dir) {
+                readdirCalls.push(dir);
+                if (dirs[dir] instanceof Error) throw dirs[dir];
+                if (!Object.prototype.hasOwnProperty.call(dirs, dir)) throw new Error("ENOENT");
+                return dirs[dir];
+              },
+            }),
+      };
+    };
+
+    // 1. Default hit wins and never scans .claude-profiles
+    const defaultHost = makeWinHost({
+      files: {
+        "C:/Users/alice/.claude/sessions/6101.json": L({ pid: 6101, sessionId: defaultId, cwd: "C:\\Users\\alice\\default-repo" }),
+        "C:/Users/alice/.claude-profiles/work/home/sessions/6101.json": L({ pid: 6101, sessionId: profileId, cwd: "C:\\Users\\alice\\work-repo" }),
+        "C:/Users/alice/.claude-profiles/work/profile.json": L({ version: 1, accountId: "work" }),
+      },
+      dirs: { "C:/Users/alice/.claude-profiles": ["work"] },
+    });
+    assert.deepEqual(
+      await claude.locate(defaultHost, { platform: "windows", home: "C:\\Users\\alice", pid: 6101, cwd: "C:\\Users\\alice\\other" }),
+      {
+        conversationId: defaultId,
+        path: `C:/Users/alice/.claude/projects/C--Users-alice-default-repo/${defaultId}.jsonl`,
+        accountId: "default",
+      },
+    );
+    assert.deepEqual(defaultHost.readdirCalls, []);
+    assert.deepEqual(defaultHost.execCalls, []);
+
+    // 2. Fallback hit across multiple profiles (ignoring non-dir files, unreadable/corrupt entries, and supporting Dirent objects)
+    const fallbackHost = makeWinHost({
+      files: {
+        "C:/Users/alice/.claude-profiles/broken/home/sessions/6101.json": "{corrupt",
+        "C:/Users/alice/.claude-profiles/denied/home/sessions/6101.json": new Error("EACCES"),
+        "C:/Users/alice/.claude-profiles/work/home/sessions/6101.json": L({ pid: 6101, sessionId: profileId, cwd: "C:\\Users\\alice\\work-repo" }),
+        "C:/Users/alice/.claude-profiles/work/profile.json": L({ version: 1, accountId: "work" }),
+      },
+      dirs: {
+        "C:/Users/alice/.claude-profiles": ["selected", "alpha", "broken", "denied", { name: "work" }],
+      },
+    });
+    assert.deepEqual(
+      await claude.locate(fallbackHost, { platform: "windows", home: "C:\\Users\\alice", pid: 6101, cwd: "C:\\Users\\alice\\fallback-cwd" }),
+      {
+        conversationId: profileId,
+        path: `C:/Users/alice/.claude/projects/C--Users-alice-work-repo/${profileId}.jsonl`,
+        accountId: "work",
+        accountRoot: "C:/Users/alice/.claude-profiles",
+      },
+    );
+    assert.deepEqual(fallbackHost.readdirCalls, ["C:/Users/alice/.claude-profiles"]);
+    // Only the account manager's profiles-root variables are read (one PowerShell call); no shell runs.
+    assert.deepEqual(fallbackHost.execCalls.map((c) => c.cmd), ["powershell"]);
+
+    // 3. Miss when neither default nor any profile has the pid -> null (or explicitId fallback)
+    assert.equal(
+      await claude.locate(fallbackHost, { platform: "windows", home: "C:\\Users\\alice", pid: 6199, cwd: "C:\\Users\\alice\\work-repo" }),
+      null,
+    );
+    assert.deepEqual(
+      await claude.locate(fallbackHost, {
+        platform: "windows",
+        home: "C:\\Users\\alice",
+        pid: 6199,
+        cwd: "C:\\Users\\alice\\work-repo",
+        explicitId,
+      }),
+      {
+        conversationId: explicitId,
+        path: `C:/Users/alice/.claude/projects/C--Users-alice-work-repo/${explicitId}.jsonl`,
+      },
+    );
+
+    // 4. Gracefully ignores missing .claude-profiles dir and absent host.readdir
+    const missingDirHost = makeWinHost({ dirs: { "C:/Users/alice/.claude-profiles": new Error("ENOENT") } });
+    assert.equal(
+      await claude.locate(missingDirHost, { platform: "windows", home: "C:\\Users\\alice", pid: 6101, cwd: "C:\\Users\\alice\\repo" }),
+      null,
+    );
+    const noReaddirHost = makeWinHost({ omitReaddir: true });
+    assert.equal(
+      await claude.locate(noReaddirHost, { platform: "windows", home: "C:\\Users\\alice", pid: 6101, cwd: "C:\\Users\\alice\\repo" }),
+      null,
+    );
   });
 
   it("reads a turn and a history entry from one transcript", () => {
@@ -408,5 +584,67 @@ describe("Agent Transcript Adapters — module interface", () => {
       assert.ok(imported.has(name), `${name} is exported but no mod imports it`);
     }
     assert.deepEqual([...imported].filter((n) => n).sort(), exported);
+  });
+});
+
+describe("Claude Code adapter: which Account owns a live session", () => {
+  const ID = "12121212-3434-4565-8787-909090909090";
+  const setup = (t) => {
+    const home = tmpHome();
+    t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+    return home;
+  };
+  const register = (root, name, pid, { marker = true } = {}) => {
+    write(path.join(root, name, "home/sessions", `${pid}.json`), L({ pid, sessionId: ID, cwd: "/Users/alice/app" }));
+    if (marker) write(path.join(root, name, "profile.json"), L({ version: 1, accountId: name, kind: "oauth-profile" }));
+  };
+
+  it("names no Account for a hand-made profile folder without the account manager's marker", async (t) => {
+    const home = setup(t);
+    register(path.join(home, ".claude-profiles"), "scratch", 6001, { marker: false });
+    const located = await claude.locate(makeHost(home), { pid: 6001, cwd: "/Users/alice/app" });
+    assert.equal(located.conversationId, ID, "the conversation is still found for resume");
+    assert.equal(located.accountId, undefined);
+  });
+
+  it("names the Account, and the root it lives under, when the marker is there", async (t) => {
+    const home = setup(t);
+    register(path.join(home, ".claude-profiles"), "work", 6002);
+    const located = await claude.locate(makeHost(home), { pid: 6002, cwd: "/Users/alice/app" });
+    assert.equal(located.accountId, "work");
+    assert.equal(located.accountRoot, path.join(home, ".claude-profiles"));
+  });
+
+  it("looks under HERDR_ACCOUNTS_CLAUDE_ROOT, never the default root, when it is set", async (t) => {
+    const home = setup(t);
+    const custom = path.join(home, "elsewhere/profiles");
+    register(path.join(home, ".claude-profiles"), "stale", 6003);
+    register(custom, "work", 6004);
+    const host = makeHost(home, { env: { HERDR_ACCOUNTS_CLAUDE_ROOT: custom } });
+    const located = await claude.locate(host, { pid: 6004, cwd: "/Users/alice/app" });
+    assert.equal(located.accountId, "work");
+    assert.equal(located.accountRoot, custom);
+    assert.equal(await claude.locate(host, { pid: 6003, cwd: "/Users/alice/app" }), null, "the default root is not the engine's");
+  });
+
+  it("requires the marker on native Windows too", async () => {
+    const files = {
+      "C:/Users/alice/.claude-profiles/scratch/home/sessions/6101.json": L({ pid: 6101, sessionId: ID, cwd: "C:\\repo" }),
+      "C:/Users/alice/.claude-profiles/work/home/sessions/6102.json": L({ pid: 6102, sessionId: ID, cwd: "C:\\repo" }),
+      "C:/Users/alice/.claude-profiles/work/profile.json": L({ version: 1, accountId: "work" }),
+    };
+    const host = {
+      settings: () => ({}),
+      exec: async () => ({ code: 1, stdout: "" }),
+      readTextFile: async (p) => (Object.prototype.hasOwnProperty.call(files, p) ? files[p] : null),
+      readdir: async (d) => (d === "C:/Users/alice/.claude-profiles" ? ["scratch", "work"] : []),
+    };
+    const at = (pid) => claude.locate(host, { platform: "windows", home: "C:\\Users\\alice", pid, cwd: "C:\\repo" });
+    const scratch = await at(6101);
+    assert.equal(scratch.conversationId, ID);
+    assert.equal(scratch.accountId, undefined);
+    const work = await at(6102);
+    assert.equal(work.accountId, "work");
+    assert.equal(work.accountRoot, "C:/Users/alice/.claude-profiles");
   });
 });

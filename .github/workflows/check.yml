@@ -1,5 +1,6 @@
 # Repository-wide guardrail: validate shell scripts, JSON manifests, 6-section RECIPE.md structure,
-# GPUI JS hygiene, zero-environment-leakage rules, and work `node --test` suites.
+# GPUI JS hygiene, zero-environment-leakage rules, work `node --test` suites, and the Go modules
+# under <work>/cli (vet, test, Windows build).
 name: check
 
 on:
@@ -21,10 +22,35 @@ jobs:
         with:
           node-version: "22"
 
+      # Every <work>/cli/go.mod is checked; pin the toolchain to the shipped Go modules.
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: account-manager/cli/go.mod
+          cache: false
+
       - name: Lint shell scripts
         run: |
           bash -n install.sh scripts/*.sh .githooks/pre-commit
           shellcheck install.sh scripts/*.sh .githooks/pre-commit
+          if [[ -f account-manager/install.sh ]]; then
+            sh -n account-manager/install.sh account-manager/scripts/release.sh
+            shellcheck account-manager/install.sh account-manager/scripts/release.sh
+          fi
+          if [[ -f agy-auto-resume/install.sh ]]; then
+            bash -n agy-auto-resume/install.sh agy-auto-resume/cli/scripts/build-release.sh
+            shellcheck agy-auto-resume/install.sh agy-auto-resume/cli/scripts/build-release.sh
+          fi
 
       - name: Run work checks and unit tests
+        env:
+          REQUIRE_GO: "1"
         run: ./scripts/check.sh
+
+      - name: Vet and test account-manager Go CLI
+        if: hashFiles('account-manager/cli/go.mod') != ''
+        working-directory: account-manager/cli
+        run: |
+          go vet ./...
+          go vet -tags herdraccounts_test ./...
+          go test -count=1 -race ./...
+          go test -count=1 -tags herdraccounts_test -race ./...

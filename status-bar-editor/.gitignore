@@ -1,0 +1,3 @@
+# Written into a mod folder by `herdr-app check`; generated, not source
+mods/*/*.d.ts
+mods/*/jsconfig.json

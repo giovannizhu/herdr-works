@@ -8,7 +8,7 @@ import {
   SYSTEM_NOTIFY_TEST_TIMEOUT_MS,
   resolveSystemNotificationTestFeedback,
 } from "./core/notifications-status.js";
-import { flushAsync } from "./settings-canopy.js";
+import { flushAsync } from "./settings-flush.js";
 import { RADIUS, SPACE, TYPE } from "./core/scale.js";
 
 const stop = (_e, cx) => cx.stop_propagation();

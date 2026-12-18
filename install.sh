@@ -155,6 +155,8 @@ for work in "${WORKS[@]}"; do
       [[ -d "$mod_src" ]] || continue
       mod_name="$(basename "$mod_src")"
       mod_dst="$APP_HOME/mods/$mod_name"
+      # Dereference symlinked mod directories before installing so targets stay valid outside this repository.
+      mod_src="$(cd "$mod_src" && pwd -P)"
       install_entry "$mod_src" "$mod_dst"
       INSTALLED_MODS+=("$mod_dst")
     done
@@ -179,6 +181,24 @@ for work in "${WORKS[@]}"; do
       [[ -f "$tpl_src" ]] || continue
       install_entry "$tpl_src" "$CORE_TEMPLATES_DIR/$(basename "$tpl_src")"
     done
+  fi
+
+  # Works whose mod can build their host executable from this checkout.
+  if [[ ( "$work" == "agy-auto-resume" || "$work" == "account-manager" ) && -f "$work_dir/cli/go.mod" ]]; then
+    source_meta_dir="$APP_HOME/data/herdr-works/$work"
+    source_meta_file="$source_meta_dir/source.json"
+    source_cli_dir="$(cd "$work_dir/cli" && pwd)"
+    mkdir -p "$source_meta_dir"
+    source_tmp="$source_meta_file.tmp.$$"
+    if command -v python3 >/dev/null 2>&1; then
+      python3 -c 'import json, sys; print(json.dumps({"sourceDir": sys.argv[1]}))' "$source_cli_dir" > "$source_tmp"
+    else
+      escaped_cli_dir="${source_cli_dir//\\/\\\\}"
+      escaped_cli_dir="${escaped_cli_dir//\"/\\\"}"
+      printf '{"sourceDir":"%s"}\n' "$escaped_cli_dir" > "$source_tmp"
+    fi
+    mv -f "$source_tmp" "$source_meta_file"
+    echo "  recorded source path: $source_meta_file"
   fi
 
   if [[ -f "$work_dir/keys.json" ]]; then

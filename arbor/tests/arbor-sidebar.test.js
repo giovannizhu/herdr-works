@@ -372,12 +372,13 @@ describe("ArborController — Sessions, splits, stable sorting, and setAgentOrde
     assert.deepEqual(calls.run.at(-1), { cmd: "pane.focus", args: { pane: "p-2" } });
   });
 
-  it("sorts Sessions descending by lastMeaningfulTime and does NOT reshuffle when viewing transitions done -> idle", () => {
+  it("sorts Sessions by Last State Change and does NOT reshuffle when viewing transitions done -> idle (ADR 0018)", () => {
     const { host } = makeHost();
     const controller = createArborController(host);
     const claude = makeProgram("claude", "Claude Code", true);
 
-    const makeSnap = ({ now, s1Status, s2Status, s1Focused = false, s2Focused = false }) => ({
+    // herdr-core leaves `since` alone when a done agent is looked at (done -> idle).
+    const makeSnap = ({ now, s1Status, s1Since, s2Status, s2Since, s1Focused = false }) => ({
       home: "/Users/alice",
       now,
       spaces: [
@@ -387,41 +388,40 @@ describe("ArborController — Sessions, splits, stable sorting, and setAgentOrde
           folder: "/Users/alice/Projects/api",
           active: true,
           tabs: [
-            { id: "tab-older", index: 1, name: "Claude Code", named: false, active: s1Focused, status: s1Status, panes: 1, changed_at: 1_000 },
-            { id: "tab-newer", index: 2, name: "Claude Code", named: false, active: s2Focused, status: s2Status, panes: 1, changed_at: 2_000 },
+            { id: "tab-older", index: 1, name: "Claude Code", named: false, active: s1Focused, status: s1Status, panes: 1, changed_at: null },
+            { id: "tab-newer", index: 2, name: "Claude Code", named: false, active: false, status: s2Status, panes: 1, changed_at: null },
           ],
         }),
       ],
       panes: [
         { pane: "p-1", terminal: "t1", tab: "tab-older", title: "Older task", cwd: "/Users/alice/Projects/api", status: s1Status, program: claude, focused: s1Focused },
-        { pane: "p-2", terminal: "t2", tab: "tab-newer", title: "Newer task", cwd: "/Users/alice/Projects/api", status: s2Status, program: claude, focused: s2Focused },
+        { pane: "p-2", terminal: "t2", tab: "tab-newer", title: "Newer task", cwd: "/Users/alice/Projects/api", status: s2Status, program: claude, focused: false },
       ],
       agents: [
-        { address: "t1", pane: "p-1", space: "sp-1", tab: "tab-older", status: s1Status, program: claude, title: "Older task", seq: 1, focused: s1Focused },
-        { address: "t2", pane: "p-2", space: "sp-1", tab: "tab-newer", status: s2Status, program: claude, title: "Newer task", seq: 2, focused: s2Focused },
+        { address: "t1", pane: "p-1", space: "sp-1", tab: "tab-older", status: s1Status, since: s1Since, program: claude, title: "Older task", seq: 1, focused: s1Focused },
+        { address: "t2", pane: "p-2", space: "sp-1", tab: "tab-newer", status: s2Status, since: s2Since, program: claude, title: "Newer task", seq: 2, focused: false },
       ],
       machines: [{ name: null, layout: "ready" }],
     });
 
-    // Initially: tab-older is done (t=1000), tab-newer is working (t=2000) -> newer first
-    const vm1 = controller.sync(makeSnap({ now: 3_000, s1Status: "done", s2Status: "working" }));
+    // tab-older finished at t=1000, tab-newer started working at t=2000 -> newer first
+    const vm1 = controller.sync(makeSnap({ now: 3_000, s1Status: "done", s1Since: 1_000, s2Status: "working", s2Since: 2_000 }));
     assert.deepEqual(
       vm1.machines[0].nodes[0].children[0].sessions.map((s) => s.tabId),
       ["tab-newer", "tab-older"],
     );
 
-    // User clicks tab-older to view it -> Herdr transitions done -> idle at t=10_000.
-    // MUST NOT bump tab-older's lastMeaningfulTime above tab-newer!
-    const vm2 = controller.sync(makeSnap({ now: 10_000, s1Status: "idle", s2Status: "working", s1Focused: true }));
+    // Viewing tab-older settles it done -> idle; its Last State Change stays 1000.
+    const vm2 = controller.sync(makeSnap({ now: 10_000, s1Status: "idle", s1Since: 1_000, s2Status: "working", s2Since: 2_000, s1Focused: true }));
     const sessions2 = vm2.machines[0].nodes[0].children[0].sessions;
     assert.deepEqual(sessions2.map((s) => s.tabId), ["tab-newer", "tab-older"]);
-    assert.equal(sessions2[1].lastMeaningfulTime, 1_000);
+    assert.equal(sessions2[1].lastStateChangeAt, 1_000);
 
-    // Now tab-older starts working again at t=20_000 -> SHOULD bump and move to top!
-    const vm3 = controller.sync(makeSnap({ now: 20_000, s1Status: "working", s2Status: "working", s1Focused: true }));
+    // tab-older starts working again at t=20_000 -> it rises to the top.
+    const vm3 = controller.sync(makeSnap({ now: 20_000, s1Status: "working", s1Since: 20_000, s2Status: "working", s2Since: 2_000, s1Focused: true }));
     const sessions3 = vm3.machines[0].nodes[0].children[0].sessions;
     assert.deepEqual(sessions3.map((s) => s.tabId), ["tab-older", "tab-newer"]);
-    assert.equal(sessions3[0].lastMeaningfulTime, 20_000);
+    assert.equal(sessions3[0].lastStateChangeAt, 20_000);
   });
 
   it("keeps a pinned Session at the top of its Workspace whatever the activity, and reorders, pins, and unpins by drop (ADR 0009)", () => {
@@ -442,7 +442,7 @@ describe("ArborController — Sessions, splits, stable sorting, and setAgentOrde
         }),
       ],
       panes: tabs.map((id) => ({ pane: `p-${id}`, terminal: `t-${id}`, tab: id, title: id, cwd: "/Users/alice/Projects/api", status: id === working ? "working" : "idle", program: claude, focused: false })),
-      agents: tabs.map((id, i) => ({ address: `t-${id}`, pane: `p-${id}`, space: "sp-1", tab: id, status: id === working ? "working" : "idle", program: claude, title: id, seq: i + 1, focused: false })),
+      agents: tabs.map((id, i) => ({ address: `t-${id}`, pane: `p-${id}`, space: "sp-1", tab: id, status: id === working ? "working" : "idle", since: id === working ? now : 1_000 + i, program: claude, title: id, seq: i + 1, focused: false })),
       machines: [{ name: null, layout: "ready" }],
     });
     const order = (vm) => vm.machines[0].nodes[0].children[0].sessions.map((s) => s.tabId);

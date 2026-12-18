@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "fetchedAt": 1733800000000,
+  "harnesses": {
+    "claude": {
+      "accounts": [
+        {
+          "id": "work",
+          "source": "anthropic-oauth",
+          "status": "ok",
+          "plan": "Team",
+          "windows": [
+            {
+              "id": "5h",
+              "label": "5h",
+              "usedPct": 5,
+              "resetsAt": 1893481200000
+            },
+            {
+              "id": "7d",
+              "label": "7d",
+              "usedPct": 9,
+              "resetsAt": 1894075200000
+            }
+          ],
+          "retryAfterMs": null,
+          "errorCode": null
+        }
+      ],
+      "suggestion": {
+        "fromAccount": "default",
+        "toAccount": "work",
+        "toUsedPct": 9,
+        "window": {
+          "id": "5h",
+          "label": "5h",
+          "usedPct": 91,
+          "resetsAt": 1893474000000
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"ok":true,"command":"status","version":"0.1.0","protocolVersion":1,"enabled":true,"daemon":{"running":false,"pid":0,"version":"","protocolVersion":0,"restartRequired":false},"hook":{"installed":false},"config":{"prompt":"continue","bufferSeconds":20,"retryCap":3,"progressWindowSeconds":120},"queue":[]}

@@ -12,6 +12,7 @@ import {
   makeDockCommand,
 } from "../mods/arbor-sidebar/core/dock-menu.js";
 import { sessionMenuHeight, sessionMenuRows } from "../mods/arbor-sidebar/core/session-menu.js";
+import { offersAccountRestart } from "../mods/arbor-sidebar/core/account-restart.js";
 import { SESSION_MENU_LAYOUT } from "../mods/arbor-sidebar/core/session-rename.js";
 import { createDockController } from "../mods/arbor-dock/core/dock-controller.js";
 
@@ -137,8 +138,9 @@ describe("Focus Dock — pill right-click menu", () => {
     assert.deepEqual(target.dock, { zone: "recent", mode: "tabs", tabIds: ["a", "b", "c"] });
     assert.equal(target.tabId, "b");
     const L = SESSION_MENU_LAYOUT;
-    assert.equal(spec.height, dockSessionMenuHeight(target.dock));
-    assert.equal(spec.height, sessionMenuHeight(target), "Dock Tab popup height matches what the sidebar renders");
+    const reserve = (t) => sessionMenuHeight(t, { accounts: offersAccountRestart(t) });
+    assert.equal(spec.height, dockSessionMenuHeight(target.dock, { accounts: true }), "a Claude pill reserves Restart with account");
+    assert.equal(spec.height, reserve(target), "Dock Tab popup height matches what the sidebar renders");
 
     // Pin a pill and verify Pinned zone popup height parity too.
     dock.applyDockCommand(makeDockCommand("toggle-pin", { tabId: "a", pin: { tabId: "a", spaceId: "sp", title: "Task a" } }));
@@ -147,7 +149,7 @@ describe("Focus Dock — pill right-click menu", () => {
     assert.equal(dock.openPillMenu(pinnedPill, { at: { x: 1, y: 2 }, recentTabIds: tabIds(pinnedVm) }), true);
     const pinnedSpec = host.calls.overlays[1];
     assert.equal(pinnedSpec.props.sessionTarget.dock.zone, "pinned");
-    assert.equal(pinnedSpec.height, dockSessionMenuHeight(pinnedSpec.props.sessionTarget.dock));
+    assert.equal(pinnedSpec.height, dockSessionMenuHeight(pinnedSpec.props.sessionTarget.dock, { accounts: true }));
     assert.equal(
       spec.height - pinnedSpec.height,
       3 * (L.ROW_HEIGHT + L.ROW_GAP),
@@ -155,8 +157,44 @@ describe("Focus Dock — pill right-click menu", () => {
     );
     assert.equal(
       pinnedSpec.height,
-      sessionMenuHeight(pinnedSpec.props.sessionTarget),
+      reserve(pinnedSpec.props.sessionTarget),
       "Pinned pill popup height matches what the sidebar renders",
+    );
+  });
+
+  it("offers Restart with account on a Claude pill only, with the sidebar's row model and height", () => {
+    const sep = "separator";
+    assert.deepEqual(dockSessionMenuRows({ zone: "pinned" }, { accounts: true }), [
+      "dock-pin", sep,
+      "dock-close-all", sep,
+      "peek", "copy", "todo", "restart", "restart-account", sep,
+      "end-session",
+    ]);
+    const L = SESSION_MENU_LAYOUT;
+    for (const zone of ["recent", "pinned"]) {
+      const target = { origin: "dock", dock: { zone }, program: { key: "claude" } };
+      assert.equal(offersAccountRestart(target), true);
+      assert.deepEqual(sessionMenuRows(target, { accounts: true }), dockSessionMenuRows(target.dock, { accounts: true }));
+      assert.equal(
+        dockSessionMenuHeight({ zone }, { accounts: true }) - dockSessionMenuHeight({ zone }),
+        L.ROW_HEIGHT + L.ROW_GAP,
+      );
+    }
+
+    const host = makeHost();
+    const dock = createDockController(host);
+    const vm = visitAll(dock, ["a", "b"]);
+    const codex = { ...vm.recentItems.find((p) => p.tabId === "a"), program: { key: "codex", name: "Codex" } };
+    assert.equal(dock.openPillMenu(codex, { recentTabIds: tabIds(vm) }), true);
+    const spec = host.calls.overlays[0];
+    assert.equal(offersAccountRestart(spec.props.sessionTarget), false);
+    assert.equal(spec.height, dockSessionMenuHeight(spec.props.sessionTarget.dock), "no reserved row for Codex");
+  });
+
+  it("renders the main page's Restart with account row whenever the machine has Accounts", () => {
+    assert.match(
+      src("arbor-sidebar/session-menu-view.js"),
+      /sessionMenuRows\(target \?\? \{\}, \{ accounts: hasAccounts \}\)/,
     );
   });
 

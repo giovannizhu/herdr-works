@@ -1,5 +1,5 @@
 // Arbor Pane Header (`30px` Canopy surface):
-// Renders configured Telemetry Chips (`pane.*` + `global.*`) via `shared("herdr-works.arbor.canopy")`
+// Renders configured Telemetry Chips (`pane.*` + `global.*`) from its Canopy Store (ADR 0019)
 // and the VM-scoped Telemetry Hub (ADR 0004), keeping pane-scoped chips pointer-transparent
 // while supporting click actions on global chips, <5px click-to-focus, zero-jitter in-flow
 // [+ / Split / Zoom / Close] actions, a centered 6-dot unified drag grip, and the 5-zone
@@ -7,10 +7,12 @@
 
 import { View, div, svg } from "gpui-kit";
 import { h_flex, Popup } from "gpui-base";
+import * as fs from "fs/promises";
 import * as herdr from "herdr";
-import { CANOPY_SHARED_KEY } from "./core/canopy-schema.js";
+import { canopyStorePort, createCanopyStore } from "./core/canopy-store.js";
 import { attachCanopyTelemetry } from "./core/canopy-telemetry.js";
 import { projectPaneHeaderRow } from "./core/telemetry-row.js";
+import { ACCOUNT_STATE_KEY } from "./core/account-bridge.js";
 import { PEEK_FEED_STATUS_KEY } from "./core/agent-status.js";
 
 // Arbor sidebar registry: its `dismissedDone` holds the Mark as read stamps (`core/session-read.js`).
@@ -69,8 +71,6 @@ export default class ArborPane extends View {
     this.chipPressEvent = null;
     this.lastViewport = null;
     this.dragFocus = null;
-    // The Drag Runtime owns the header's drag gesture, geometry, and drop preview.
-    this.dragRuntime = createDragRuntime({ region: "pane", herdr });
     this.closed = false;
     this.hub = null;
     this.telemetry = null;
@@ -78,6 +78,13 @@ export default class ArborPane extends View {
     this.liveRuntimeStarted = false;
     // Two-step "End?" guard on the header × for a live (working / blocked) agent pane.
     this.closeGuard = createConfirmGuard(viewGuardPorts(cx));
+    // Canopy settings (ADR 0019): defaults until hydration adopts the shared value or loads the file.
+    this.canopyStore = createCanopyStore(canopyStorePort(herdr, fs), {
+      readOnly: Boolean(herdr.checking?.()),
+    });
+    // The Drag Runtime owns the header's drag gesture, geometry, and drop preview, and reads the
+    // pane header reveal through this store copy.
+    this.dragRuntime = createDragRuntime({ region: "pane", herdr, canopy: this.canopyStore });
 
     this.startLiveRuntime(cx);
   }
@@ -87,8 +94,16 @@ export default class ArborPane extends View {
     if (herdr.checking?.() || !herdr.window()) return;
     this.liveRuntimeStarted = true;
 
+    // Every Canopy reader hydrates: a status bar hidden at startup never runs to publish for us.
+    // The first Canopy reader to hydrate in this window reconciles the layout (ADR 0019).
+    this.canopyStore.hydrateInTask(cx, {
+      isLive: () => !this.closed && Boolean(herdr.window()),
+      onHydrated: (taskCx) => taskCx.notify(),
+    });
+
     this.dragFocus = cx.focus_handle();
     this.telemetry = attachCanopyTelemetry(herdr, cx, {
+      fs,
       onChange: () => {
         if (this.wakeResolve) {
           const wake = this.wakeResolve;
@@ -398,7 +413,7 @@ export default class ArborPane extends View {
 
     const locale = readSharedLocale(herdr);
     const tr = createTranslator(locale);
-    const canopy = herdr.shared(CANOPY_SHARED_KEY);
+    const canopy = this.canopyStore.get();
     const spaces = herdr.spaces?.() ?? [];
     const activeSpace = spaces.find((s) => s.active) ?? spaces[0] ?? null;
     const row = projectPaneHeaderRow({
@@ -420,6 +435,7 @@ export default class ArborPane extends View {
       widthPx: this.widthPx,
       now: Date.now(),
       locale,
+      accountState: herdr.shared(ACCOUNT_STATE_KEY),
     });
 
     const paneId = pane.pane;
@@ -457,8 +473,11 @@ export default class ArborPane extends View {
     const dragActive = Boolean(zoneGuide || dragState?.active || isDraggingSelf);
     const recordHeader = (bounds) =>
       drag?.geometry({ paneId, tabId: pane.tab, headerPosition: bottom ? "bottom" : "top", bounds });
+    // The pane-drag rule (core/layout-mounts.js) gives this header no drag unless the layout shows
+    // arbor-dock: no 6-dot grip then, and Herdr's own grip moves panes.
     const showGrip =
       (this.hovered || isDraggingSelf) &&
+      (drag?.canDrag() ?? true) &&
       !dragState?.active &&
       !pane.zoomed &&
       this.widthPx >= 200;

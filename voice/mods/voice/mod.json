@@ -1,0 +1,20 @@
+{
+  "place": "none",
+  "title": "Voice",
+  "overlay": {
+    "kind": "window",
+    "frame": "none",
+    "key": "herdr-works.voice.capsule",
+    "keep": true
+  },
+  "palette": [
+    {
+      "title": "Voice: Show Capsule",
+      "command": "mod.open",
+      "args": {
+        "name": "voice"
+      },
+      "words": "dictation speech microphone mic talk"
+    }
+  ]
+}

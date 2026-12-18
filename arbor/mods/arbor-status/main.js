@@ -1,14 +1,15 @@
 // Arbor Status Bar (`28px` Canopy window footer):
 // Renders configurable global and focused-pane Telemetry Chips from
-// `shared("herdr-works.arbor.canopy")` and the VM-scoped Telemetry Hub (ADR 0004),
+// its Canopy Store (ADR 0019) and the VM-scoped Telemetry Hub (ADR 0004),
 // coordinates deduplicated `setBadge` / `setWindowTitle` system integration,
 // and attaches to the Telemetry Hub with one call (`core/canopy-telemetry.js`).
 
 import { View, div, image, svg } from "gpui-kit";
 import { ScrollHandle, h_flex } from "gpui-base";
 import { RADIUS, SPACE, TYPE } from "./core/scale.js";
+import * as fs from "fs/promises";
 import * as herdr from "herdr";
-import { CANOPY_SHARED_KEY, normalizeCanopySettings } from "./core/canopy-schema.js";
+import { canopyStorePort, createCanopyStore } from "./core/canopy-store.js";
 import { attachCanopyTelemetry } from "./core/canopy-telemetry.js";
 import {
   ACCOUNT_USAGE_POPUP_WIDTH,
@@ -35,10 +36,33 @@ import {
   renderAccountUsagePopup,
 } from "./account-usage-popup.js";
 import { createTranslator, readSharedLocale } from "./core/i18n.js";
+import {
+  STATUS_ROLE,
+  isPopupRole,
+  rendersComposer,
+  resolveStatusRole,
+  shouldShowComposerGear,
+} from "./core/status-role.js";
+import {
+  createComposerMount,
+  disposeComposerMount,
+  focusComposerSoon,
+  renderComposerDialog,
+  renderComposerGear,
+  renderComposerMount,
+} from "./composer-view.js";
 
 const stop = (_e, cx) => cx.stop_propagation();
+// Herdr cancels close() after 250 ms: the composer's last Canopy file write gets 200 ms of it.
+const CLOSE_FLUSH_BUDGET_MS = 200;
 // Arbor sidebar registry: its `dismissedDone` holds the Mark as read stamps (`core/session-read.js`).
 const REGISTRY_SHARED_KEY = "herdr-works.arbor.registry";
+
+/** Herdr's UI zoom factor, 1 when unset or invalid (overlay geometry is in zoomed pixels). */
+function readZoom() {
+  const zoom = Number(herdr.settings?.()?.zoom);
+  return Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
+}
 
 function renderStatusProgramIcon(chip, size, color) {
   const iconPath = chip.programIcon || chip.program?.icon || null;
@@ -355,9 +379,9 @@ export default class ArborStatus extends View {
     this.wakeResolve = null;
     this.chipPressEvent = null;
     this.lastViewport = null;
-    this.overlayMode = herdr.props?.()?.overlayMode ?? props?.overlayMode ?? null;
-    const isPopupMode =
-      this.overlayMode === "machine-summary" || this.overlayMode === "account-usage";
+    // One instance, one role: the status bar, one of its popups, or the composer (ADR 0019).
+    this.role = resolveStatusRole(props, herdr.props?.());
+    const isPopupMode = isPopupRole(this.role);
     this.liveRuntimeStarted = false;
     this.scroll = isPopupMode ? ScrollHandle.new() : null;
     this.focusHandle = isPopupMode ? cx.focus_handle() : null;
@@ -368,6 +392,17 @@ export default class ArborStatus extends View {
       },
       globalThis,
     );
+    // Canopy settings (ADR 0019): defaults until hydration adopts the shared value or loads the file.
+    this.canopyStore = createCanopyStore(canopyStorePort(herdr, fs), {
+      readOnly: Boolean(herdr.checking?.()),
+    });
+    this.composerMount =
+      rendersComposer(this.role)
+        ? createComposerMount(cx, {
+            store: this.canopyStore,
+            getZoom: readZoom,
+          })
+        : null;
 
     this.startLiveRuntime(cx);
   }
@@ -377,7 +412,20 @@ export default class ArborStatus extends View {
     if (herdr.checking?.() || !herdr.window()) return;
     this.liveRuntimeStarted = true;
 
+    // The first Canopy reader to hydrate in this window reconciles the layout (ADR 0019).
+    this.canopyStore.hydrateInTask(cx, {
+      isLive: () => !this.closed && Boolean(herdr.window()),
+      onHydrated: (taskCx) => taskCx.notify(),
+    });
+
+    // The composer edits Canopy settings only; telemetry and commands belong to the status bar.
+    if (rendersComposer(this.role)) {
+      focusComposerSoon(this.composerMount, cx);
+      return;
+    }
+
     this.telemetry = attachCanopyTelemetry(herdr, cx, {
+      fs,
       onChange: () => {
         if (this.wakeResolve) {
           const wake = this.wakeResolve;
@@ -398,7 +446,7 @@ export default class ArborStatus extends View {
       }
     });
 
-    if (this.overlayMode === "machine-summary") {
+    if (this.role === STATUS_ROLE.MACHINE_SUMMARY) {
       this.focusHandle?.focus?.();
       const spaces = herdr.spaces();
       const activeSpace = spaces.find((s) => s.active) ?? spaces[0] ?? null;
@@ -410,7 +458,7 @@ export default class ArborStatus extends View {
       return;
     }
 
-    if (this.overlayMode === "account-usage") {
+    if (this.role === STATUS_ROLE.ACCOUNT_USAGE) {
       this.focusHandle?.focus?.();
       const spaces = herdr.spaces();
       const activeSpace = spaces.find((s) => s.active) ?? spaces[0] ?? null;
@@ -435,8 +483,7 @@ export default class ArborStatus extends View {
           : this.chipPressEvent;
     this.chipPressEvent = null;
     const viewport = readMachineSummaryViewport(globalThis, herdr) ?? this.lastViewport;
-    const rawZoom = Number(herdr.settings?.()?.zoom);
-    const zoom = Number.isFinite(rawZoom) && rawZoom > 0 ? rawZoom : 1;
+    const zoom = readZoom();
     const rawSidebarWidth = Number(herdr.shared?.("herdr-works.arbor.sidebarWidth"));
     const sidebarWidth =
       Number.isFinite(rawSidebarWidth) && rawSidebarWidth > 0 ? rawSidebarWidth : null;
@@ -507,6 +554,7 @@ export default class ArborStatus extends View {
   async close(cx) {
     this.closed = true;
     this.chipPressEvent = null;
+    disposeComposerMount(this.composerMount);
     try {
       this.scroll?.release?.();
     } catch {}
@@ -518,10 +566,24 @@ export default class ArborStatus extends View {
       this.wakeResolve = null;
       wake();
     }
-    // Bounded flush: in-flight probes settle or the hub's budget runs out (250ms quit budget).
+    // Bounded: in-flight probes settle or the hub's budget runs out, and the composer's pending
+    // Canopy write gets at most CLOSE_FLUSH_BUDGET_MS (250 ms quit budget).
     try {
-      await telemetry?.detach(cx);
+      await Promise.all([telemetry?.detach(cx), this.flushComposerWithin(cx, CLOSE_FLUSH_BUDGET_MS)]);
     } catch {}
+  }
+
+  async flushComposerWithin(cx, budgetMs) {
+    const composer = this.composerMount?.composer;
+    if (!composer) return;
+    const deadline = new Promise((resolve) => {
+      try {
+        cx?.timer?.after?.(budgetMs, () => resolve());
+      } catch {
+        resolve();
+      }
+    });
+    await Promise.race([Promise.resolve().then(() => composer.flush()).catch(() => {}), deadline]);
   }
 
   readLiveContext() {
@@ -559,7 +621,20 @@ export default class ArborStatus extends View {
       this.lastViewport = liveVp;
     }
 
-    if (this.overlayMode === "machine-summary") {
+    if (rendersComposer(this.role)) {
+      const renderComposer = this.role === STATUS_ROLE.DIALOG ? renderComposerDialog : renderComposerMount;
+      return renderComposer({
+        state: this.composerMount,
+        theme: t,
+        locale,
+        close: () => {
+          const oid = herdr.props?.()?.overlay;
+          if (oid) herdr.closeOverlay(oid);
+        },
+      });
+    }
+
+    if (this.role === STATUS_ROLE.MACHINE_SUMMARY) {
       const spaces = herdr.spaces();
       const activeSpace = spaces.find((s) => s.active) ?? spaces[0] ?? null;
       return renderMachineSummaryPopup({
@@ -590,7 +665,7 @@ export default class ArborStatus extends View {
       });
     }
 
-    if (this.overlayMode === "account-usage") {
+    if (this.role === STATUS_ROLE.ACCOUNT_USAGE) {
       const spaces = herdr.spaces();
       const activeSpace = spaces.find((s) => s.active) ?? spaces[0] ?? null;
       const activeMachine = activeSpace?.machine ?? null;
@@ -616,8 +691,7 @@ export default class ArborStatus extends View {
       this.telemetry.reconcile(cx);
     }
 
-    const canopyRaw = herdr.shared(CANOPY_SHARED_KEY);
-    const canopy = normalizeCanopySettings(canopyRaw);
+    const canopy = this.canopyStore.get();
     const { spaces, panes, focused, activeSpace, focusedPane, focusedTab, focusedTerminal, agents } =
       this.readLiveContext();
 
@@ -702,6 +776,10 @@ export default class ArborStatus extends View {
                 .filter(Boolean),
             ),
         ),
+      )
+      // Without Arbor's sidebar, the gear is the way into the composer (ADR 0019).
+      .when(shouldShowComposerGear(herdr.layout?.()), (el) =>
+        el.child(renderComposerGear({ theme: t, tr, open: () => herdr.run("mod.open", { name: "arbor-status" }) })),
       );
   }
 }

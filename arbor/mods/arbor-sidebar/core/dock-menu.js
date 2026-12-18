@@ -3,10 +3,13 @@
 // and renders the popup). Kept byte-for-byte identical in both mods.
 //
 //   Pin / Unpin | Close tab · Close other tabs · Close tabs to the right · Close all tabs |
-//   Peek · Copy ▸ · Add/Remove To-Do · Restart agent | End session
+//   Peek · Copy ▸ · Add/Remove To-Do · Restart agent · [Restart with account ▸] | End session
 //
 // In Recent mode the close rows read Dismiss…; a Pinned pill shows only Close all tabs.
 // Closing a Dock Tab or dismissing a Recent pill never ends a Session; End session does.
+// Restart with account is offered on a pill whose agent an account manager can launch
+// (ACCOUNT_RESTART_PROGRAMS): the dock opens the popup tall enough for it, and the sidebar
+// drops the row (and shrinks the popup) when the Session's machine has no Accounts.
 // Rows that change dock state travel back to the dock as one command in shared
 // `herdr-works.arbor.dockCommand`, which the dock consumes on its next render.
 
@@ -23,22 +26,30 @@ export const DOCK_MENU_LAYOUT = Object.freeze({
   SEPARATOR_HEIGHT: 9,
 });
 
+// Agents an account manager can relaunch under a chosen Account (core/account-restart.js).
+export const ACCOUNT_RESTART_PROGRAMS = Object.freeze(["claude"]);
+
 const SEP = "separator";
 const CLOSE_ROWS = ["dock-close", "dock-close-others", "dock-close-right", "dock-close-all"];
 
-/** Ordered row ids of the dock Session menu (`"separator"` marks a divider). */
-export function dockSessionMenuRows(dock = {}) {
+/**
+ * Ordered row ids of the dock Session menu (`"separator"` marks a divider). `accounts`: show
+ * Restart with account after Restart agent.
+ */
+export function dockSessionMenuRows(dock = {}, { accounts = false } = {}) {
   const rows = ["dock-pin", SEP];
   if (dock?.zone === "pinned") rows.push("dock-close-all");
   else rows.push(...CLOSE_ROWS);
-  rows.push(SEP, "peek", "copy", "todo", "restart", SEP, "end-session");
+  rows.push(SEP, "peek", "copy", "todo", "restart");
+  if (accounts) rows.push("restart-account");
+  rows.push(SEP, "end-session");
   return rows;
 }
 
 /** Explicit popup height for the dock Session menu. */
-export function dockSessionMenuHeight(dock = {}) {
+export function dockSessionMenuHeight(dock = {}, { accounts = false } = {}) {
   const L = DOCK_MENU_LAYOUT;
-  const rows = dockSessionMenuRows(dock);
+  const rows = dockSessionMenuRows(dock, { accounts });
   const body = rows.reduce((sum, id) => sum + (id === SEP ? L.SEPARATOR_HEIGHT : L.ROW_HEIGHT), 0);
   return 2 * L.PADDING + body + (rows.length - 1) * L.ROW_GAP;
 }

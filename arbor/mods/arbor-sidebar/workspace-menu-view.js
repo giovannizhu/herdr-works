@@ -17,7 +17,7 @@ import {
 } from "./core/quick-launch.js";
 import { accentSwatch, historyProgramIcon, programIcon } from "./overlays.js";
 import { renderHistoryRows } from "./session-rename-view.js";
-import { flushAndClose, flushAsync } from "./settings-canopy.js";
+import { flushAndClose, flushAsync } from "./settings-flush.js";
 import { RADIUS, SPACE, TYPE } from "./core/scale.js";
 
 const stop = (_e, cx) => cx.stop_propagation();

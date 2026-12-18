@@ -18,7 +18,6 @@ export const JA_LOCALE = Object.freeze({
   // Arbor Settings dialog (General tab)
   "settings.title": "Arbor 設定",
   "settings.tab.general": "一般",
-  "settings.tab.bars": "バーと検出項目",
   "settings.tab.shortcuts": "ショートカット",
   "settings.section.language": "言語",
   "settings.language.title": "表示言語",
@@ -85,6 +84,7 @@ export const JA_LOCALE = Object.freeze({
   "canopy.system.windowTitle.shortTitle": "OS ウィンドウタイトル",
   "canopy.system.windowTitle.detail":
     "アクティブなワークスペース、ブランチ、要対応件数をウィンドウタイトルに表示します。",
+  "canopy.dialog.title": "バーと検出項目",
   "canopy.studio.subtitle": "検出項目をペインバー・下部バー・または両方に自由にドラッグできます。",
   "canopy.presets.label": "プリセット:",
   "canopy.preset.quiet": "シンプル",
@@ -366,6 +366,7 @@ export const JA_LOCALE = Object.freeze({
 
   // Canopy Telemetry Rows (`core/telemetry-row.js`)
   "telemetry.fallback.shell": "シェル",
+  "telemetry.account.default": "デフォルト",
   "telemetry.palette.commands": "コマンド",
   "telemetry.host.badge.loading": "接続中",
   "telemetry.host.badge.offline": "オフライン",
@@ -382,6 +383,7 @@ export const JA_LOCALE = Object.freeze({
   "status.agents.focusBlockedTooltip": "要対応セッションへ移動",
   "status.quota.tooltip": "アカウント使用量",
   "status.palette.tooltip": "コマンドパレットを開く",
+  "status.customize.tooltip": "バーをカスタマイズ",
 
   // Multi-Machine Summary Popup (`arbor-status/machine-summary-popup.js`)
   "machine.popup.title": "マシン",
@@ -564,6 +566,18 @@ export const JA_LOCALE = Object.freeze({
   "menu.session.restartUnresolved": "再開できる会話なし",
   "menu.session.restartTimeout": "エージェントが終了しません",
   "menu.session.restartFailed": "再起動に失敗",
+  "menu.session.restartWithAccount": "アカウントを選んで再起動",
+  "accountRestart.note.missing": "{account} はもうありません。再起動するアカウントを選んでください。",
+  "accountRestart.note.unavailable": "{account} は今は起動できません。再起動するアカウントを選んでください。",
+  "accountRestart.note.unknown": "このセッションのアカウントが不明です。再起動するアカウントを選んでください。",
+  "accountRestart.note.refused": "{account} で再起動できません: {reason}",
+  "accountRestart.reason.launcher": "このマシンに herdr-accounts が見つかりません。",
+  "accountRestart.reason.gateway": "Magpie ゲートウェイに接続できません。",
+  "accountRestart.reason.magpieSetup": "Magpie の設定が不完全です。",
+  "accountRestart.reason.apiKey": "API キーがありません。",
+  "accountRestart.reason.notFound": "このアカウントはもうありません。",
+  "accountRestart.reason.customRunner": "このエージェントは独自のコマンドで起動しています。",
+  "accountRestart.reason.unknown": "アカウントマネージャーが確認できませんでした。",
   "menu.session.pin": "ピン留め",
   "menu.session.unpin": "ピン留めを外す",
   "menu.dock.closeTab": "タブを閉じる",

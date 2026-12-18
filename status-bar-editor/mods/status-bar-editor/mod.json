@@ -1,0 +1,44 @@
+{
+  "place": "none",
+  "title": "Status Bar Editor",
+  "focusable": true,
+  "overlay": { "kind": "dialog", "width": 0.88, "height": 0.86 },
+  "arborSettings": {
+    "id": "status-bar-editor",
+    "title": "Status Bar",
+    "order": 60,
+    "titles": {
+      "zh-CN": "状态栏",
+      "zh-TW": "狀態列",
+      "ja": "ステータスバー",
+      "ko": "상태 표시줄",
+      "es": "Barra de estado",
+      "fr": "Barre d’état",
+      "de": "Statusleiste"
+    }
+  },
+  "palette": [
+    {
+      "title": "Status Bar Editor",
+      "command": "mod.open",
+      "args": { "name": "status-bar-editor" },
+      "words": "statusline claude codex pi agy status bar dialog"
+    },
+    {
+      "title": "Status Bar Editor (New Tab)",
+      "command": "tab.new",
+      "args": { "mod": "status-bar-editor" },
+      "words": "statusline tab status bar"
+    },
+    {
+      "title": "Status Bar Editor: Apply…",
+      "command": "status-bar-editor.apply",
+      "words": "statusline apply status bar"
+    },
+    {
+      "title": "Status Bar Editor: Snapshots & Restore",
+      "command": "status-bar-editor.snapshots",
+      "words": "statusline snapshots backups restore undo reset status bar"
+    }
+  ]
+}

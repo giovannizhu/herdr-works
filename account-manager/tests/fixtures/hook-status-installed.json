@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "harness": "claude",
+  "action": "status",
+  "shell": "zsh",
+  "state": "installed",
+  "file": "/Users/dev/.zshrc",
+  "block": "# >>> herdr-accounts shell hook >>>\n[ -x \"$HOME/.local/bin/herdr-accounts\" ] && eval \"$(\"$HOME/.local/bin/herdr-accounts\" routing shell-init --shell zsh)\"\n# <<< herdr-accounts shell hook <<<\n",
+  "changed": false,
+  "backupPath": "/Users/dev/.zshrc.herdr-accounts.bak"
+}

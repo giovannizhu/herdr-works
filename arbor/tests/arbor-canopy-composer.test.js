@@ -7,7 +7,7 @@ import {
   moveCanopyChipAcrossBars,
   placeCanopyChip,
   resolveUnifiedCanopyDropTarget,
-} from "../mods/arbor-sidebar/core/canopy-composer.js";
+} from "../mods/arbor-status/core/canopy-composer.js";
 import { DEFAULT_CANOPY_SETTINGS } from "../mods/arbor-sidebar/core/canopy-schema.js";
 
 function makeStackedZones() {
@@ -360,7 +360,7 @@ describe("Canopy composer — vertically stacked full-width Left/Right drop zone
 
   it("renders full-width stacked Left/Right rows with directional edge cues in settings-canopy.js <= 800 lines", () => {
     const here = path.dirname(fileURLToPath(import.meta.url));
-    const canopyPath = path.resolve(here, "..", "mods", "arbor-sidebar", "settings-canopy.js");
+    const canopyPath = path.resolve(here, "..", "mods", "arbor-status", "settings-canopy.js");
     const src = fs.readFileSync(canopyPath, "utf8");
 
     assert.equal(src.split("\n").length <= 800, true, "settings-canopy.js must stay <= 800 lines");

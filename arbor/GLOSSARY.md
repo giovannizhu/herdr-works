@@ -13,7 +13,7 @@ A Git repository root or non-Git directory on a local or remote machine tracked 
 _Avoid_: Space, tab group, repo card
 
 **Workspace Accent**:
-A compact per-Workspace color anchor that remains consistent for the same project across devices ([ADR 0003](docs/adr/0003-inherit-host-theme-and-reserve-color-for-attention.md), [ADR 0006](docs/adr/0006-cross-device-workspace-accent-identity-and-sync.md), [ADR 0013](docs/adr/0013-borderless-flush-focus-dock-and-single-pane-fusion.md))—rendered as a rounded color square beside the Workspace title paired with a subtle matching vertical spine along its expanded branches and Sessions in the sidebar (and along Inbox Needs-you prompt snippets), as a bottom-rail hierarchy on Focus Dock tabs (inset `4px` `2px`-tall soft bottom rail on untinted inactive tabs, rising to a full-width `2px`/`2.5px` `100%` saturated bottom bar on the focused tab, with zero leading dot and zero background tint/glow on dock tabs), and as a compact color square in Focus Dock Hover Cards, the MRU switcher, Inbox, Narrow Rail, Peek Window, and notification cards—linking project identity across regions without repeating project names or rendering letter avatars.
+A compact per-Workspace color anchor that remains consistent for the same project across devices ([ADR 0003](docs/adr/0003-inherit-host-theme-and-reserve-color-for-attention.md), [ADR 0006](docs/adr/0006-cross-device-workspace-accent-identity-and-sync.md), [ADR 0013](docs/adr/0013-borderless-flush-focus-dock-and-single-pane-fusion.md))—rendered as a rounded color square beside the Workspace title paired with a subtle matching vertical spine along its expanded branches and Sessions in the sidebar (and along Inbox Needs-you prompt snippets), as a bottom-rail hierarchy on Focus Dock tabs (inset `4px` `2px`-tall soft bottom rail on untinted inactive tabs, rising to a full-width `2px`/`2.5px` `100%` saturated bottom bar on the focused tab, with zero leading dot and zero background tint/glow on dock tabs), and as a compact color square in Focus Dock Hover Cards, the MRU switcher, Inbox, Narrow Rail, Peek Window, and notification cards—linking project identity across regions without repeating project names or rendering letter avatars. Without the Arbor sidebar (standalone Arbor Peek), no Workspace Accent exists: notification cards and Peek Windows draw a neutral `muted` swatch instead (`NEUTRAL_ACCENT_KEY`).
 _Owner_: `core/accent.js` (mirrored in arbor-sidebar, arbor-dock, arbor-toast)
 _Avoid_: Space avatar, folder badge
 
@@ -46,8 +46,16 @@ A Git branch checkout (main checkout or linked worktree) belonging to a Workspac
 _Avoid_: Orphan worktree space
 
 **Session**:
-A tab-level unit of live interactive work mounted under a Workspace or Branch Group—containing either a single coding agent/plain terminal pane (with optional nested Child Terminals) or multiple Split Panes (marked by a leading split indicator when expanded or a split-count badge when collapsed, morphing in place to a fold chevron on hover)—ordered by its last meaningful activity timestamp.
+A tab-level unit of live interactive work mounted under a Workspace or Branch Group—containing either a single coding agent/plain terminal pane (with optional nested Child Terminals) or multiple Split Panes (marked by a leading split indicator when expanded or a split-count badge when collapsed, morphing in place to a fold chevron on hover)—unpinned Sessions are ordered by their Last State Change, and Sessions without one follow in tab order.
 _Avoid_: Detached agent row
+
+**Last State Change**:
+The most recent moment, as recorded by herdr-core, that any agent in a Session changed its reported state. Every Herdr client sees the same value, so it orders Sessions identically on every device. Looking at a done agent does not count as a change. Plain-terminal Sessions, and agents on cores that omit the time, have none ([ADR 0018](docs/adr/0018-session-recency-uses-only-core-shared-state-change.md)).
+_Avoid_: Last meaningful activity, recency, last active
+
+**Order Hold**:
+While the pointer rests on the Expanded Sidebar (or a sidebar menu, drag, or inline rename has carried it away), Sessions and Inbox items keep the order they are shown in; their status, titles, and ages still update, closed ones leave, and new ones join at the end. Pin changes apply at once. Once the hold lifts, or the window is inactive or hidden, they re-sort by Last State Change.
+_Avoid_: Hover freeze, sort lock
 
 **Split Pane**:
 An individual live terminal or coding agent tile sharing a multi-pane Session, expanded by default beneath its parent Session in the sidebar (folded via the parent Session's leading split toggle) and independently focusable, renamable, re-splittable, swappable, or detachable back into its own standalone Session via quick detach or tear-off drag into the sidebar or Focus Dock.
@@ -122,12 +130,18 @@ A persistent, draggable floating Picture-in-Picture card ([ADR 0005](docs/adr/00
 _Avoid_: Peek Card, modal preview, text-polling preview, Hover Peek
 
 **Canopy**:
-The configurable top-and-bottom telemetry bar subsystem in Arbor ([ADR 0004](docs/adr/0004-in-memory-telemetry-hub-and-static-canopy-chips.md), [ADR 0014](docs/adr/0014-demand-gated-account-usage-telemetry.md))—comprising the per-pane header and window-wide footer—where users select and order read-only machine, Session, and opt-in Account Usage metrics from Arbor Settings.
+The configurable top-and-bottom telemetry bar subsystem in Arbor ([ADR 0004](docs/adr/0004-in-memory-telemetry-hub-and-static-canopy-chips.md), [ADR 0014](docs/adr/0014-demand-gated-account-usage-telemetry.md))—comprising the per-pane header and window-wide footer—where users select and order read-only machine, Session, and opt-in Account Usage metrics in the Bars & Detectors composer. The composer is `arbor-status`'s Settings Extension tab in Arbor Settings ([ADR 0019](docs/adr/0019-canopy-store-and-composer-owned-by-arbor-status.md)); its edits go only to the Canopy Store. Without the Arbor sidebar, the same composer opens as a standalone dialog from the palette entry "Canopy: Customize Bars" or from the **Composer Gear** the Status Bar draws at its far right whenever the shown layout mounts no `arbor-sidebar`; Arbor's own Status Bar draws no gear. Standalone, the composer renders in English, because only Arbor Settings publishes a display language.
+_Owner_: `mods/arbor-status/settings-canopy.js` (composer view), with `composer-view.js` (embedded body, standalone dialog chrome, Composer Gear), `core/status-role.js` (which surface a copy renders; whether the gear shows), `core/canopy-composer.js` (pure composer model) and `core/canopy-composer-actions.js` (store-backed edits), all in arbor-status
 _Avoid_: Vitals bar, custom statusline wrapper
+
+**Canopy Store**:
+The one owner of Canopy settings ([ADR 0019](docs/adr/0019-canopy-store-and-composer-owned-by-arbor-status.md)): which chips each bar shows and in what order, the pane header's position and reveal, Status Bar visibility, and the system toggles. It persists them to `canopy.json` in Arbor's data folder and publishes them as `herdr-works.arbor.canopy`, only when the payload changed. Every Canopy reader (sidebar, pane header, Status Bar) hydrates its own copy: it adopts the published value if there is one, otherwise shows defaults, reads the file, and publishes; it accepts no edit before that read completes. Only the composer in arbor-status edits it, and writes each burst of edits once it settles and again when the composer closes. When `canopy.json` is missing, the store seeds it once from the legacy `canopy` field of Arbor Settings' `settings.json`, which Arbor Settings keeps verbatim and never adds. Last write wins. The store also owns **Canopy layout sync**: an edit to the pane header, Status Bar visibility, a preset, or Reset Defaults brings the live layout in line through diff-guarded commands, and once per window the first reader to hydrate reconciles the layout with the stored settings. Layout sync touches only nodes Canopy owns: the tab block's pane header while it is absent or mounts `arbor-pane`, the root `movable` flag while Canopy owns that header and the layout mounts `arbor-dock` (`false` exactly while the header shows and drags panes, per the pane-drag rule in `core/layout-mounts.js`), and the `status` node only when it mounts `arbor-status`.
+_Owner_: `core/canopy-store.js`, layout planning in `core/canopy-layout.js` (both mirrored in arbor-sidebar, arbor-pane, arbor-status)
+_Avoid_: Canopy settings in Arbor Settings, settings.json canopy
 
 **Telemetry Chip**:
 An atomic, read-only unit of machine hardware, Session runtime, or opt-in Account Usage state (such as `Context Meter`, `Model & Effort`, `Account Usage`, `Account Usage Summary`, `Machine CPU & RAM`, `Machine Disk`, or `Machine Net`) that can be toggled and ordered independently inside a Canopy bar zone and collapses silently when inapplicable ([ADR 0004](docs/adr/0004-in-memory-telemetry-hub-and-static-canopy-chips.md), [ADR 0014](docs/adr/0014-demand-gated-account-usage-telemetry.md)). Which Telemetry Hub collector feeds each chip, and whether a chip is placed on a visible bar, is decided only by the owner; the Telemetry Hub runs and pauses its probe adapters from that answer.
-_Owner_: `core/canopy-schema.js` (`DETECTOR_COLLECTORS`, `chipPlacements`, `isAnyChipPlaced`)
+_Owner_: `core/canopy-schema.js` (`DETECTOR_COLLECTORS`, `chipPlacements`, `isAnyChipPlaced`; mirrored in arbor-sidebar, arbor-pane, arbor-status); the composer's chip catalog and tray live in arbor-status's `core/canopy-composer.js`
 _Avoid_: Interactive widget, status plugin
 
 **Telemetry Hub**:
@@ -138,6 +152,16 @@ _Avoid_: Collector singleton, per-mod poller
 **Account Usage**:
 Opt-in, demand-gated read-only coding-agent subscription quota telemetry (`pane.quota` and `global.quota`, plus the anchored Account Usage popup) normalized to a unified **used-%** scale (`5h`, `7d`, etc.) across Claude Code, Antigravity, and Codex on the active local or remote machine ([ADR 0014](docs/adr/0014-demand-gated-account-usage-telemetry.md)). Both chips default to off so zero credentials are read and zero network calls run until the user enables a chip or triggers a refresh.
 _Avoid_: Billing meter, token balance, quota scraper
+
+**Account Bridge**:
+Arbor's optional, read-only use of the state an account manager mod publishes to `shared("herdr-works.account-manager.state")`. When it lists a pane's agent process under one of several Accounts, the pane header's identity chip shows that Account's label (the Default Account through Arbor's own catalog); when its Default Account quota reading is `ok` and under 4 minutes old, Account Usage shows it instead of probing the same credentials again, and Refresh always probes. Readers key only on labels and owning Account ids, never on Account kind names. With the state absent, malformed, or stale, Arbor behaves exactly as without it. The shared state is only a fast path: the session locator also reports which Account's session registry holds a live Claude Code process (only for a profile folder carrying the account manager's `profile.json` ownership marker, under the account manager's profiles root), so the badge and **Account Restart** work while the account manager's panel is closed. While the shared state covers a machine, an owner it does not list is never badged.
+_Owner_: `mods/arbor-pane/core/account-bridge.js` (mirrored in `arbor-status` and `arbor-sidebar`)
+_Avoid_: Account Manager dependency, account lookup
+
+**Account Restart**:
+With an account manager on a Session's machine, the Session menu's (Sidebar or Focus Dock) `Restart agent` relaunches the agent through the host executable's explicit per-Account launch (`herdr-accounts run --harness <harness> <account> -- <resume args>`) under the Account the session ran under, even after the Active Pointer moved; `Restart with account ▸` relaunches it under a chosen launchable Account. Before ending the agent, the host executable checks on that machine that the relaunch would proceed (`run --check`); when the session's own Account is gone, cannot be told, or is refused, the menu explains it and asks for a choice before ending anything; it never falls back silently. An agent started through a custom resume runner restarts with the plain resume command. Without an account manager, `Restart agent` types the plain resume command.
+_Owner_: `mods/arbor-sidebar/core/account-restart.js`
+_Avoid_: Account switch, re-login
 
 **Narrow Rail**:
 The collapsed sidebar strip that exposes uncollapsed Inbox items, Workspace-bracketed live Sessions, and quick-launch `+` actions for direct one-click operation without letter avatars; hovering a puck names its Session and nothing more.
@@ -179,6 +203,11 @@ The mirrored drag module (`core/pane-drag.js`) behind which one pointer gesture 
 _Owner_: `core/pane-drag.js`
 _Avoid_: Drag helper, drag adapter per mod
 
+**Pane-Drag Rule**:
+Which of two paths moves a pane: the Arbor pane header's own drag while the layout shows `arbor-dock` (the mod that executes handed-off drops), otherwise Herdr's own top-center grip. The Drag Runtime and Canopy layout sync read the same rule, so exactly one path is live: layout sync sets root `movable: false` only while the header shows and drags panes, and touches `movable` only on a layout that mounts `arbor-dock`.
+_Owner_: `core/layout-mounts.js` (mirrored in arbor-sidebar, arbor-dock, arbor-pane, arbor-status)
+_Avoid_: Drop executor check, grip toggle
+
 **Pin Store**:
 The one owner of Pinned Items and Pin Slots: it reads, applies pin operations (pin, unpin, move to slot, reconcile after merge, promote a Recent Session), persists through the Workspace registry, and broadcasts `herdr-works.arbor.pins`. No other module writes that key. Only the sidebar's Pin Store persists; the dock's keeps its changes live until the sidebar adopts them ([ADR 0011](docs/adr/0011-pins-persist-only-through-the-workspace-registry.md)).
 _Owner_: `core/pin-store.js`
@@ -186,7 +215,7 @@ _Avoid_: Pin list, pinnedOrder writer
 
 **Confirm Guard**:
 The two-step inline confirmation every destructive Arbor click goes through. Callers name a target, never a boolean: an agent-close target (Session and Split Pane `×`, the pane header `×`) is guarded exactly while Agent Status calls the agent live (`working` or `blocked`, including a raw `error`); an always-guarded target (Archived Workspace `Forget`, Canopy `Reset Defaults`) always is. The first click arms it (`End?` / `Confirm?`), a second click on the same target confirms. It owns its one pending reset through a timer port the view hands it once, and disarms (cancelling that reset) after `3.5s`, on hover leave or entry into another target, and when an armed target stops being guarded. It also declares the End? pill geometry (`42×20px`, two trailing slots plus their gap) both close surfaces draw.
-_Owner_: `core/confirm-guard.js` (mirrored in arbor-sidebar, arbor-pane)
+_Owner_: `core/confirm-guard.js` (mirrored in arbor-sidebar, arbor-pane, arbor-status; arbor-status's copy guards the composer's `Reset Defaults`)
 _Avoid_: Close confirm copy, per-surface confirm timer, close-guard predicate
 
 **Agent Transcript Adapter**:
@@ -211,3 +240,8 @@ _Avoid_: Pane gaps (the setting's old label), full-bleed, borderless mode
 The one set of type, radius, and spacing steps every Arbor surface draws with: type `TYPE.xs/sm/md/lg` (`10.5 / 11.5 / 12.5 / 14px`), radius `RADIUS.sm/md/lg/pill` (`4 / 6 / 8px` and a full pill), and spacing `SPACE.s1..s8` on a `2px` grid (`2 / 4 / 6 / 8 / 12 / 16px`), plus the two shared inks: `readyInk` (the ready or connected green, light/dark aware) and `disabledInk` (the only disabled-text color). A value that encodes a layout contract (row height, dock height, reserved slot size, square accent swatch, native Peek Window frame corner) is a named geometry constant instead, never a scale step.
 _Owner_: `core/scale.js` (mirrored byte-for-byte into all five mods)
 _Avoid_: Magic number, ad-hoc font size, dim plus opacity for disabled text
+
+**Settings Extension**:
+An optional tab contributed to Arbor Settings by an installed companion mod that declares an `arborSettings` manifest block in its `mod.json` ([ADR 0017](docs/adr/0017-manifest-declared-settings-extensions.md)). Arbor discovers extensions generically on open and mounts the active extension's view inline inside the Arbor Settings dialog without knowing what the extension does. Arbor's own Bars & Detectors tab is one: `arbor-status` declares `canopy-composer` at order `0`, so it follows General and Shortcuts; the retired tab ids `canopy` and `bars` stay reserved and open it ([ADR 0019](docs/adr/0019-canopy-store-and-composer-owned-by-arbor-status.md)).
+_Owner_: `mods/arbor-sidebar/core/settings-extensions.js`
+_Avoid_: Settings plugin, hardcoded tab

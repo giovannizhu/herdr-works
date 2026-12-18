@@ -463,6 +463,8 @@ describe("pane-drag — unified drag coordinator (transition-only shared state, 
     targetMachine = null,
     targetSpaceId = "sp-api",
     multiPane = false,
+    // The mod's Canopy Store copy, as arbor-sidebar and arbor-pane hand it to their runtimes.
+    canopy = null,
   } = {}) {
     const sharedMap = new Map();
     const sharedWrites = [];
@@ -629,7 +631,7 @@ describe("pane-drag — unified drag coordinator (transition-only shared state, 
       },
     };
 
-    const coordinator = createDragDriver(host, { geometryRegistry: registry });
+    const coordinator = createDragDriver(host, { geometryRegistry: registry, canopy });
     return { coordinator, host, sharedMap, sharedWrites, runCalls, mergeCallbacks, registry };
   }
 
@@ -842,9 +844,8 @@ describe("pane-drag — unified drag coordinator (transition-only shared state, 
     );
   });
 
-  it("activates Canopy Hidden fallback when shared canopy.paneHeader.reveal is 'hidden'", () => {
-    const env = makeMockEnv();
-    env.sharedMap.set("herdr-works.arbor.canopy", { paneHeader: { reveal: "hidden" } });
+  it("activates Canopy Hidden fallback when the mod's Canopy Store says paneHeader.reveal is 'hidden'", () => {
+    const env = makeMockEnv({ canopy: { get: () => ({ paneHeader: { reveal: "hidden" } }) } });
     const src = {
       kind: "session",
       origin: "dock",

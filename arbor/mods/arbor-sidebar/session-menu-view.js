@@ -1,8 +1,11 @@
 // Arbor Sidebar sub-view: the Session right-click menu ("session-menu" popup).
 // Right-click a Session or Split Pane row (or a Narrow Rail puck) for:
-//   Peek · Copy ▸ · Rename… | Split right · Split down | Mark as read · Restart agent · Pin | Close
+//   Peek · Copy ▸ · Rename… | Split right · Split down | Mark as read · Restart agent ·
+//   [Restart with account ▸] · Pin | Close
 // Copy ▸ swaps the popup to its Copy page (Path, Resume command, Title) inside the same fixed
 // height; its ‹ row goes back (Escape closes the popup: Herdr's popup layer takes it first).
+// Restart with account ▸ (only with an account manager on the machine) swaps to the Accounts
+// page; Restart agent lands there too when the session's own Account must be chosen.
 // Rename… displays a muted "Double-click" hint on Sidebar rows (omitted on Narrow Rail pucks,
 // which never rename on double-click). The popup height is explicit (Herdr popup layout rule).
 // A Focus Dock Session pill opens this popup with `origin: "dock"` and the dock's rows
@@ -13,9 +16,12 @@ import { h_flex, v_flex } from "gpui-base";
 import { isSplitPaneKind, SESSION_MENU_LAYOUT } from "./core/session-rename.js";
 import * as herdr from "herdr";
 import { DOCK_COMMAND_KEY, dockCloseLabelKey, dockCloseTabIds, makeDockCommand } from "./core/dock-menu.js";
+import { accountMenuLabel, accountRefusalNote, offersAccountRestart } from "./core/account-restart.js";
 import {
   SEPARATOR,
+  SESSION_ACCOUNT_NOTE_HEIGHT,
   SESSION_COPY_ROWS,
+  sessionAccountPageHeight,
   sessionCopyText,
   sessionMenuHeight,
   sessionMenuRows,
@@ -44,33 +50,42 @@ export function openSessionMenuOverlay(herdr, session, at = null, extra = {}) {
     mod: "arbor-sidebar",
     kind: "popup",
     width: L.WIDTH,
-    height: sessionMenuHeight(target),
+    // Room for Restart with account; the popup shrinks to the root's height without it.
+    height: sessionMenuHeight(target, { accounts: offersAccountRestart(target) }),
     ...(at ? { at } : {}),
     props: { overlayMode: "session-menu", sessionTarget: target },
   });
 }
 
-/** Overlay init: look up the agent's resume command once, for Copy ▸ Resume command and Restart. */
+/**
+ * Overlay init: look up the agent's resume command once, for Copy ▸ Resume command and Restart,
+ * and the machine's Accounts (core/account-restart.js), for Restart with account.
+ */
 export function initSessionMenuOverlay({ controller, overlayState, overlayProps, cx, snapshot, isClosed }) {
   const target = overlayProps?.sessionTarget ?? null;
   const menu = (overlayState.sessionMenu ??= {});
   menu.page = "main";
   menu.resume = undefined;
+  menu.accounts = undefined;
   if (!target || typeof controller?.resolveSessionResume !== "function") {
     menu.resume = null;
+    menu.accounts = null;
     return;
   }
-  cx.spawn(async (spawnCx) => {
-    let resume = null;
-    try {
-      resume = await controller.resolveSessionResume(target, snapshot());
-    } catch {
-      resume = null;
-    }
-    if (isClosed()) return;
-    menu.resume = resume;
-    spawnCx.notify();
-  });
+  const lookup = (key, fn) =>
+    cx.spawn(async (spawnCx) => {
+      let value = null;
+      try {
+        value = typeof fn === "function" ? await fn(target, snapshot()) : null;
+      } catch {
+        value = null;
+      }
+      if (isClosed()) return;
+      menu[key] = value ?? null;
+      spawnCx.notify();
+    });
+  lookup("resume", controller.resolveSessionResume);
+  lookup("accounts", controller.resolveSessionAccounts);
 }
 
 // Destructive rows (Close) follow the Archive Workspace convention: foreground label, muted
@@ -107,6 +122,7 @@ function separator(t, i) {
 
 // Restart shows its progress and outcome in place of its label; "…" while the lookup runs.
 function restartLabel(tr, menu) {
+  if (menu.restart === "choose-account" || menu.restart === "refused") return tr("menu.session.restart");
   if (menu.restart === "running") return tr("menu.session.restarting");
   if (menu.restart === "unresolved") return tr("menu.session.restartUnresolved");
   if (menu.restart === "timeout") return tr("menu.session.restartTimeout");
@@ -114,15 +130,118 @@ function restartLabel(tr, menu) {
   return tr("menu.session.restart");
 }
 
+// The Accounts page: ‹ back, a note when the session's own Account must be chosen (or the last
+// restart's outcome, or why the account manager refused it), then the machine's launchable
+// Accounts by label, its own one checked.
+function accountsPage({ t, tr, menu, controller, runRestart }) {
+  const plan = controller.sessionRestartPlan?.(menu.resume, menu.accounts) ?? { mode: "plain" };
+  const accounts = menu.accounts.accounts ?? [];
+  const running = menu.restart === "running";
+  const defaultLabel = tr("telemetry.account.default");
+  const refused = menu.restart === "refused" && menu.refusal ? menu.refusal : null;
+  const refusedAccount = refused ? accounts.find((a) => a.id === refused.accountId) : null;
+  const outcome = refused
+    ? accountRefusalNote(tr, { ...refused, accountLabel: accountMenuLabel(refusedAccount, defaultLabel) || refused.accountLabel })
+    : ["unresolved", "timeout", "failed"].includes(menu.restart)
+      ? restartLabel(tr, menu)
+      : "";
+  const reason =
+    plan.mode !== "choose"
+      ? ""
+      : plan.reason === "missing"
+        ? tr("accountRestart.note.missing", { account: plan.ownerId })
+        : plan.reason === "unavailable"
+          ? tr("accountRestart.note.unavailable", { account: plan.ownerLabel || plan.ownerId })
+          : tr("accountRestart.note.unknown");
+  const note = outcome || reason;
+  const back = menuRow(t, {
+    id: "arbor-session-menu-accounts-back",
+    icon: "mods/workspace-chrome/chevron-left.svg",
+    label: tr("menu.session.restartWithAccount"),
+    onClick: (_e, cx) => {
+      menu.page = "main";
+      cx.notify();
+    },
+  });
+  const list = v_flex()
+    .id("arbor-session-menu-accounts")
+    .flex_1()
+    .min_h(0)
+    .gap(L.ROW_GAP)
+    .overflow_y_scrollbar()
+    .children(
+      accounts.map((a) =>
+        menuRow(t, {
+          id: `arbor-session-menu-account-${a.id}`,
+          icon: a.id === plan.ownerId ? "mods/workspace-chrome/check.svg" : null,
+          label: accountMenuLabel(a, defaultLabel),
+          hint: running && menu.restartAccount === a.id ? "…" : "",
+          disabled: running || !menu.resume?.resumable,
+          onClick: (_e, cx) => runRestart(cx, a.id),
+        }),
+      ),
+    );
+  const rows = [back];
+  if (note) {
+    rows.push(
+      div()
+        .id("arbor-session-menu-accounts-note")
+        .h(SESSION_ACCOUNT_NOTE_HEIGHT)
+        .flex_none()
+        .overflow_hidden()
+        .px(SPACE.s4)
+        .text_size(TYPE.xs)
+        .text_color(t.muted)
+        .child(note),
+    );
+  }
+  rows.push(list);
+  return { rows, count: accounts.length, note: Boolean(note) };
+}
+
 export function renderSessionMenu({ overlayProps, overlayState, theme: t, controller, snapshot, readSnapshot, close }) {
   const locale = controller?.registry?.getSettings?.()?.locale ?? DEFAULT_LOCALE;
   const tr = createTranslator(locale);
   const target = overlayProps?.sessionTarget ?? null;
   const isSplit = isSplitPaneKind(target?.kind);
-  const height = sessionMenuHeight(target ?? {});
   const menu = (overlayState.sessionMenu ??= { page: "main" });
+  // A custom resume runner restarts as before, so it offers no Account to choose.
+  const hasAccounts =
+    Boolean(menu.accounts) &&
+    offersAccountRestart(target ?? {}) &&
+    controller.sessionRestartPlan?.(menu.resume, menu.accounts)?.mode !== "plain";
+  const cap = sessionMenuHeight(target ?? {}, { accounts: offersAccountRestart(target ?? {}) });
+  let height = sessionMenuHeight(target ?? {}, { accounts: hasAccounts });
   const renaming = isEditing(menu, "session-menu");
   const resumable = Boolean(menu.resume?.resumable);
+  // Restart under `accountId` (null: the session's own Account); "choose-account" and
+  // "refused" open the Accounts page instead (with why), having ended nothing.
+  const runRestart = (cx, accountId = null) => {
+    menu.restart = "running";
+    menu.restartAccount = accountId;
+    menu.refusal = null;
+    cx.notify();
+    cx.spawn(async (spawnCx) => {
+      let result = "failed";
+      const report = {};
+      try {
+        result = await controller.restartSessionAgent(target, {
+          snapshot: readSnapshot?.() ?? snapshot,
+          readSnapshot,
+          sleep: (ms) => spawnCx.sleep(ms),
+          resume: menu.resume,
+          accounts: menu.accounts ?? null,
+          report,
+          ...(accountId ? { accountId } : {}),
+        });
+      } catch {}
+      if (result === "restarted") return close();
+      menu.restart = result;
+      menu.refusal = report.refusal ?? null;
+      if ((result === "choose-account" || result === "refused") && menu.accounts) menu.page = "accounts";
+      spawnCx.notify();
+    });
+  };
 
   const build = {
     peek: () =>
@@ -210,25 +329,20 @@ export function renderSessionMenu({ overlayProps, overlayState, theme: t, contro
         id: "arbor-session-menu-restart",
         icon: "mods/arbor-sidebar/rotate-ccw.svg",
         label: restartLabel(tr, menu),
-        hint: menu.resume === undefined ? "…" : "",
+        hint: menu.resume === undefined || menu.accounts === undefined ? "…" : "",
+        disabled: !resumable || menu.accounts === undefined || menu.restart === "running",
+        onClick: (_e, cx) => runRestart(cx),
+      }),
+    "restart-account": () =>
+      menuRow(t, {
+        id: "arbor-session-menu-restart-account",
+        icon: "mods/arbor-sidebar/rotate-ccw.svg",
+        label: tr("menu.session.restartWithAccount"),
+        trailing: "mods/workspace-chrome/chevron-right.svg",
         disabled: !resumable || menu.restart === "running",
         onClick: (_e, cx) => {
-          menu.restart = "running";
+          menu.page = "accounts";
           cx.notify();
-          cx.spawn(async (spawnCx) => {
-            let result = "failed";
-            try {
-              result = await controller.restartSessionAgent(target, {
-                snapshot: readSnapshot?.() ?? snapshot,
-                readSnapshot,
-                sleep: (ms) => spawnCx.sleep(ms),
-                resume: menu.resume,
-              });
-            } catch {}
-            if (result === "restarted") return close();
-            menu.restart = result;
-            spawnCx.notify();
-          });
         },
       }),
     pin: () => {
@@ -360,8 +474,12 @@ export function renderSessionMenu({ overlayProps, overlayState, theme: t, contro
     ];
   } else if (menu.page === "copy") {
     rows = SESSION_COPY_ROWS.map((id) => copyBuild[id]());
+  } else if (menu.page === "accounts" && menu.accounts) {
+    const page = accountsPage({ t, tr, menu, controller, runRestart });
+    rows = page.rows;
+    height = sessionAccountPageHeight({ count: page.count, note: page.note, cap });
   } else {
-    rows = sessionMenuRows(target ?? {}).map((id, i) => (id === SEPARATOR ? separator(t, i) : build[id]()));
+    rows = sessionMenuRows(target ?? {}, { accounts: hasAccounts }).map((id, i) => (id === SEPARATOR ? separator(t, i) : build[id]()));
   }
 
   return v_flex()

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "harness": "claude",
+  "activeAccount": "default",
+  "pointerPath": "/Users/dev/.claude-profiles/selected",
+  "mode": "shell-init",
+  "healthy": true,
+  "shell": "bash",
+  "shellHookDetected": true,
+  "shellHookActive": false,
+  "shellProbed": true,
+  "claudeCommandType": "file",
+  "commandType": "file",
+  "shimInstalled": false,
+  "shimPath": "/Users/dev/.claude-profiles/bin/claude",
+  "resolvedCommand": "/Users/dev/.local/share/mise/installs/claude/latest/claude",
+  "warningCode": null,
+  "warningDetail": null
+}

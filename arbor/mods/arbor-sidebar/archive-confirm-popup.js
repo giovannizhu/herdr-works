@@ -9,7 +9,7 @@ import { hexAlpha } from "./core/color.js";
 import { DEFAULT_LOCALE, createTranslator } from "./core/i18n.js";
 import { estimateArchiveConfirmHeight } from "./core/quick-launch.js";
 import { accentSwatch, programIcon } from "./overlays.js";
-import { flushAndClose } from "./settings-canopy.js";
+import { flushAndClose } from "./settings-flush.js";
 import { RADIUS, SPACE, TYPE } from "./core/scale.js";
 
 const stop = (_e, cx) => cx.stop_propagation();

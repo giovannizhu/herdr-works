@@ -181,7 +181,12 @@ describe("Focus Dock — Workspace & Session pins, strict manual order, and clic
         makePane({ pane: "p-api-2", tab: "tab-api-2", terminal: "t2", title: "Auth refactor", cwd: "/Users/alice/Projects/api", status: "working", focused: true }),
         makePane({ pane: "p-web-1", tab: "tab-web-1", terminal: "t3", title: "Landing polish", cwd: "/Users/alice/Projects/web", status: "done" }),
       ],
-      agents: [],
+      // Each agent's core `since` is its Last State Change (ADR 0018).
+      agents: [
+        { address: "t1", pane: "p-api-1", tab: "tab-api-1", title: "Old task", status: "idle", since: 2_000, seq: 1, focused: false, program: { key: "claude", name: "Claude Code", icon: "icons/claude.svg", tint: true, agent: true, shell: false } },
+        { address: "t2", pane: "p-api-2", tab: "tab-api-2", title: "Auth refactor", status: "working", since: 9_000, seq: 2, focused: true, program: { key: "claude", name: "Claude Code", icon: "icons/claude.svg", tint: true, agent: true, shell: false } },
+        { address: "t3", pane: "p-web-1", tab: "tab-web-1", title: "Landing polish", status: "done", since: 5_000, seq: 3, focused: false, program: { key: "claude", name: "Claude Code", icon: "icons/claude.svg", tint: true, agent: true, shell: false } },
+      ],
       machines: [{ name: null, layout: "ready" }],
     };
 

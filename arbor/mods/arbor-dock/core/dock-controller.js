@@ -26,7 +26,7 @@ import {
   dockHasVerticalOverflow,
   dockHeightForRows,
 } from "./dock-layout.js";
-import { DOCK_MENU_LAYOUT, dockSessionMenuHeight } from "./dock-menu.js";
+import { ACCOUNT_RESTART_PROGRAMS, DOCK_MENU_LAYOUT, dockSessionMenuHeight } from "./dock-menu.js";
 import { PINS_SHARED_KEY, createPinStore, normalizePinList } from "./pin-store.js";
 import { isAttentionStatus, moreUrgentStatus, normalizeStatus, statusToken } from "./agent-status.js";
 import { projectPaneTitle, projectSession } from "./session-projection.js";
@@ -1367,11 +1367,13 @@ export function createDockController(host = {}, options = {}) {
       mode: "tabs",
       tabIds: recentTabIds.filter((id) => typeof id === "string" && id),
     };
+    // Room for Restart with account; the sidebar shrinks the popup when the machine has none.
+    const accounts = ACCOUNT_RESTART_PROGRAMS.includes(pill.program?.key);
     host.openOverlay?.({
       mod: "arbor-sidebar",
       kind: "popup",
       width: DOCK_MENU_LAYOUT.WIDTH,
-      height: dockSessionMenuHeight(dock),
+      height: dockSessionMenuHeight(dock, { accounts }),
       ...(at ? { at } : {}),
       props: {
         overlayMode: "session-menu",

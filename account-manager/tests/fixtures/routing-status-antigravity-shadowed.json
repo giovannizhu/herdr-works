@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "harness": "antigravity",
+  "activeAccount": "default",
+  "pointerPath": "/Users/dev/.gemini/agy-profiles/selected",
+  "mode": "shim",
+  "healthy": false,
+  "shell": "bash",
+  "shellHookDetected": false,
+  "shellHookActive": false,
+  "shellProbed": false,
+  "claudeCommandType": "",
+  "shimInstalled": true,
+  "shimPath": "/Users/dev/.gemini/agy-profiles/bin/agy",
+  "resolvedCommand": "/Users/dev/.local/bin/agy",
+  "warningCode": "shim_shadowed",
+  "warningDetail": "PATH shim /Users/dev/.gemini/agy-profiles/bin/agy is shadowed by /Users/dev/.local/bin/agy (prepend /Users/dev/.gemini/agy-profiles/bin to PATH or switch to shell-init)"
+}

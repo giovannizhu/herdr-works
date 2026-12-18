@@ -19,7 +19,6 @@ export const FR_LOCALE = Object.freeze({
   // Arbor Settings dialog (General tab)
   "settings.title": "Paramètres Arbor",
   "settings.tab.general": "Général",
-  "settings.tab.bars": "Barres et capteurs",
   "settings.tab.shortcuts": "Raccourcis",
   "settings.section.language": "LANGUE",
   "settings.language.title": "Langue d’affichage",
@@ -86,6 +85,7 @@ export const FR_LOCALE = Object.freeze({
   "canopy.system.windowTitle.shortTitle": "Titre de fenêtre système",
   "canopy.system.windowTitle.detail":
     "Affiche l’espace actif, la branche et les sessions bloquées dans le titre système.",
+  "canopy.dialog.title": "Barres et capteurs",
   "canopy.studio.subtitle": "Glissez les capteurs sur la barre de volet, la barre inférieure ou les deux.",
   "canopy.presets.label": "Préréglages :",
   "canopy.preset.quiet": "Discret",
@@ -368,6 +368,7 @@ export const FR_LOCALE = Object.freeze({
 
   // Canopy Telemetry Rows (`core/telemetry-row.js`)
   "telemetry.fallback.shell": "shell",
+  "telemetry.account.default": "Par défaut",
   "telemetry.palette.commands": "commandes",
   "telemetry.host.badge.loading": "chargement",
   "telemetry.host.badge.offline": "hors ligne",
@@ -384,6 +385,7 @@ export const FR_LOCALE = Object.freeze({
   "status.agents.focusBlockedTooltip": "Aller à la session bloquée",
   "status.quota.tooltip": "Utilisation du compte",
   "status.palette.tooltip": "Ouvrir la palette de commandes",
+  "status.customize.tooltip": "Personnaliser les barres",
 
   // Multi-Machine Summary Popup (`arbor-status/machine-summary-popup.js`)
   "machine.popup.title": "Machines",
@@ -566,6 +568,18 @@ export const FR_LOCALE = Object.freeze({
   "menu.session.restartUnresolved": "Rien à reprendre",
   "menu.session.restartTimeout": "L’agent n’a pas quitté",
   "menu.session.restartFailed": "Échec du redémarrage",
+  "menu.session.restartWithAccount": "Relancer avec un compte",
+  "accountRestart.note.missing": "{account} n'existe plus. Choisissez un compte pour redémarrer.",
+  "accountRestart.note.unavailable": "{account} ne peut pas démarrer pour le moment. Choisissez un compte pour redémarrer.",
+  "accountRestart.note.unknown": "Compte de cette session inconnu. Choisissez-en un pour redémarrer.",
+  "accountRestart.note.refused": "Impossible de redémarrer avec {account} : {reason}",
+  "accountRestart.reason.launcher": "herdr-accounts est introuvable sur cette machine.",
+  "accountRestart.reason.gateway": "sa passerelle Magpie est injoignable.",
+  "accountRestart.reason.magpieSetup": "sa configuration Magpie est incomplète.",
+  "accountRestart.reason.apiKey": "sa clé d'API manque.",
+  "accountRestart.reason.notFound": "il n'existe plus.",
+  "accountRestart.reason.customRunner": "cet agent démarre via une commande personnalisée.",
+  "accountRestart.reason.unknown": "le gestionnaire de comptes n'a pas pu le vérifier.",
   "menu.session.pin": "Épingler",
   "menu.session.unpin": "Désépingler",
   "menu.dock.closeTab": "Fermer l’onglet",

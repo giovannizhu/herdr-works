@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "cliVersion": "0.1.0",
+  "platform": "linux",
+  "headless": true,
+  "harnesses": {
+    "claude": {
+      "id": "claude",
+      "displayName": "Claude Code",
+      "installed": true,
+      "binaryPath": "/home/dev/.local/bin/claude",
+      "defaultHome": "/home/dev/.claude",
+      "profilesRoot": "/home/dev/.claude-profiles",
+      "pointerPath": "/home/dev/.claude-profiles/selected",
+      "activeAccount": "default",
+      "activePointer": {
+        "state": "ok",
+        "value": "default",
+        "detail": ""
+      },
+      "capabilities": {
+        "quota": true,
+        "shellInit": true,
+        "shim": true,
+        "loginPty": true,
+        "liveSessions": true,
+        "magpieLinks": false,
+        "apiEndpoints": true
+      },
+      "routing": {
+        "mode": "explicit-only",
+        "healthy": true,
+        "shell": "bash",
+        "shellHookDetected": false,
+        "shellHookActive": false,
+        "shellProbed": false,
+        "claudeCommandType": "",
+        "shimInstalled": false,
+        "shimPath": "/home/dev/.claude-profiles/bin/claude",
+        "resolvedCommand": "/home/dev/.local/bin/claude",
+        "warningCode": null,
+        "warningDetail": null
+      },
+      "accounts": [
+        {
+          "id": "default",
+          "kind": "oauth-profile",
+          "label": "Default",
+          "isDefault": true,
+          "status": "ready",
+          "configDir": "/home/dev/.claude",
+          "loggedIn": true,
+          "credentialSource": "file",
+          "email": "remote@example.com",
+          "org": "BuildBox",
+          "plan": "Pro",
+          "identitySubtitle": "remote@example.com · BuildBox",
+          "syncState": "source",
+          "capabilities": {
+            "canSetDefault": true,
+            "canLaunchTab": true,
+            "canSignIn": true,
+            "canSync": false,
+            "canRemove": false,
+            "canProbeQuota": true
+          },
+          "liveSessions": [],
+          "lastLaunchedAt": ""
+        }
+      ],
+      "magpie": {
+        "state": "absent",
+        "detail": "",
+        "launchSettings": "missing",
+        "gateway": "unknown",
+        "orphans": []
+      },
+      "suggestion": null
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"ok":true,"command":"hook install","version":"0.1.0","protocolVersion":1,"hook":{"path":"/Users/dev/.local/tmp/home/.gemini/config/hooks.json","key":"herdr-agy-resume","installed":true,"changed":true,"command":"[ ! -x '/Users/dev/.local/tmp/herdr-agy-resume-0.1.0' ] || '/Users/dev/.local/tmp/herdr-agy-resume-0.1.0' hook stop"}}

@@ -1,0 +1,1 @@
+{"ok":false,"command":"cancel","version":"0.1.0","protocolVersion":1,"error":{"code":"usage","message":"cancel requires a terminal ID (e.g. herdr-agy-resume cancel t80)"}}

@@ -7,6 +7,14 @@
 // types the agent's resume command into that shell. With no resumable conversation it refuses
 // rather than starting a fresh, empty one.
 
+import {
+  accountRestartLine,
+  checkAccountLaunch,
+  createAccountQueryCache,
+  forgetAccountContext,
+  planAccountRestart,
+  resolveAccountContext,
+} from "./account-restart.js";
 import { resolveSessionDoneStamp } from "./attention.js";
 import { buildPeekOverlaySpec } from "./peek-spec.js";
 import { buildResumeCommand, supportsCliResume } from "./session-history.js";
@@ -21,11 +29,15 @@ const SHELL_SETTLE_MS = 300;
 export function createSessionActions(host = {}, deps = {}) {
   const {
     resolveLiveResumeId = null,
+    getAccountState = () => null,
     getKnownAgents = () => [],
     getLocale = () => undefined,
     getDismissedDone = () => ({}),
     dismissDone = () => {},
+    now = () => Date.now(),
   } = deps;
+  // One host query per machine answers Session menus for a while (account-restart.js).
+  const accountQueries = createAccountQueryCache();
 
   const programKeyOf = (target, located) =>
     located?.programKey ?? target?.program?.key ?? (typeof target?.program === "string" ? target.program : null);
@@ -101,15 +113,57 @@ export function createSessionActions(host = {}, deps = {}) {
       locale: getLocale(),
     });
     if (!cmd?.resumable) return { resumable: false, argv: null, line: "", programKey };
-    return { resumable: true, argv: cmd.argv, line: shellCommandLine(cmd.argv), programKey };
+    return {
+      resumable: true,
+      argv: cmd.argv,
+      line: shellCommandLine(cmd.argv),
+      programKey,
+      ...(resolved.accountId ? { accountId: resolved.accountId } : {}),
+      ...(resolved.accountRoot ? { accountRoot: resolved.accountRoot } : {}),
+    };
+  }
+
+  const foregroundPid = (snapshot, address) =>
+    Number((snapshot?.terminals ?? []).find((t) => t.address === address)?.foreground?.pid);
+
+  /**
+   * The account context for restarting the Session's agent (see account-restart.js), or null when
+   * no account manager runs on its machine or it does not manage that agent.
+   */
+  async function resolveSessionAccounts(target, snapshot = {}) {
+    const located = locateLiveTarget(snapshot, target ?? {});
+    const harnessId = programKeyOf(target, located);
+    let state = null;
+    try {
+      state = getAccountState();
+    } catch {
+      state = null;
+    }
+    return resolveAccountContext({
+      state,
+      machine: located.machine ?? null,
+      harnessId,
+      pid: foregroundPid(snapshot, located.address),
+      exec: typeof host.exec === "function" ? host.exec : null,
+      cache: accountQueries,
+      now: now(),
+    });
   }
 
   /**
    * Restart the Session's agent in place. Resolves "restarted", "unresolved" (no resumable
-   * conversation), "timeout" (the agent did not exit), or "failed".
+   * conversation), "timeout" (the agent did not exit), "choose-account" (the Account to relaunch
+   * under must be chosen first; nothing was ended), "refused" (that Account cannot launch now;
+   * nothing was ended, and `report.refusal` says why), or "failed".
    * `readSnapshot()` returns a fresh snapshot; `sleep(ms)` comes from the caller's async context.
+   * `accounts` is the context from resolveSessionAccounts: with it, the agent relaunches through
+   * the account manager under `accountId`, or under the session's own Account when none is given,
+   * and only after the account manager confirmed on the machine that the launch would proceed.
    */
-  async function restartSessionAgent(target, { snapshot = {}, readSnapshot = null, sleep = null, resume = null } = {}) {
+  async function restartSessionAgent(
+    target,
+    { snapshot = {}, readSnapshot = null, sleep = null, resume = null, accounts = null, accountId = null, report = null } = {},
+  ) {
     if (typeof sleep !== "function" || typeof host.exec !== "function" || typeof host.hc !== "function") return "failed";
     const located = locateLiveTarget(snapshot, target ?? {});
     if (!located.address) return "failed";
@@ -118,6 +172,33 @@ export function createSessionActions(host = {}, deps = {}) {
     const term = (snapshot.terminals ?? []).find((t) => t.address === located.address);
     const pid = Number(term?.foreground?.pid);
     if (!Number.isInteger(pid) || pid <= 0) return "failed";
+    let line = plan.line;
+    const restartPlan = accounts ? planAccountRestart(plan, accounts) : { mode: "plain" };
+    if (accounts && (accountId || restartPlan.mode !== "plain")) {
+      const chosen = accountId ?? restartPlan.accountId ?? null;
+      const account = accounts.accounts.find((a) => a.id === chosen) ?? null;
+      if (!account) return "choose-account";
+      const refuse = (code, message = "") => {
+        if (report && typeof report === "object") {
+          report.refusal = { accountId: chosen, accountLabel: account.label ?? chosen, code, message };
+        }
+        forgetAccountContext(accountQueries, { machine: located.machine ?? null, harnessId: accounts.harnessId });
+        return "refused";
+      };
+      if (restartPlan.mode === "plain") return refuse("custom_runner");
+      if (!accounts.launcher) return refuse("launcher_missing");
+      line = accountRestartLine(accounts, chosen, plan.argv);
+      if (!line) return "failed";
+      // Never end the agent unless its relaunch would proceed now.
+      const check = await checkAccountLaunch({
+        exec: host.exec,
+        machine: located.machine ?? null,
+        launcher: accounts.launcher,
+        harnessId: accounts.harnessId,
+        accountId: chosen,
+      });
+      if (!check.ok) return refuse(check.code, check.message);
+    }
 
     try {
       const res = await host.exec("kill", ["-TERM", String(pid)], located.machine ? { on: located.machine } : {});
@@ -140,7 +221,7 @@ export function createSessionActions(host = {}, deps = {}) {
     if (!exited) return "timeout";
     await sleep(SHELL_SETTLE_MS);
     try {
-      await host.hc(["send", "--", located.address, plan.line]);
+      await host.hc(["send", "--", located.address, line]);
     } catch {
       return "failed";
     }
@@ -154,5 +235,7 @@ export function createSessionActions(host = {}, deps = {}) {
     markSessionRead,
     resolveSessionResume,
     restartSessionAgent,
+    resolveSessionAccounts,
+    sessionRestartPlan: planAccountRestart,
   };
 }

@@ -26,13 +26,17 @@ Repository-wide files (`README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `GLOSSARY.md
 - Scaffold a new work with `./scripts/new-work.sh <work> [--mod <name>] [--layout <name>]`.
 - Persist mod files under `${appHome()}/data/herdr-works/<work>/` and name shared keys `herdr-works.<work>.<key>`.
 - Add the work to the table in both `README.md` and `README.zh-CN.md`.
+- **Exceptions**:
+  - **Host Go executables (`account-manager/`, `agy-auto-resume/`)**: works that must run outside Herdr (shell hooks, PATH shims, or a persistent Host Daemon) keep a zero-dependency Go module under `<work>/cli/` (`herdr-accounts` and `herdr-agy-resume`), while their Herdr mods stay plain JavaScript. Their release workflows under `.github/workflows/` trigger only on `<work>-v*` / `<binary>-v*` tags and pass `--latest=false`.
+  - **Standalone mod packages (`arbor-peek/`, `arbor-canopy/`)**: mod-only works (no `layouts/`) that package individual Arbor mods (`arbor-toast`, and `arbor-pane` + `arbor-status`) for use in any layout. Keep their mod copies in sync with `arbor/mods/`.
 
 ## 2. Language
 
-Write every file, code comment, canonical (`en`) UI label, and commit message in English. Two exceptions:
+Write every file, code comment, canonical (`en`) UI label, and commit message in English. Three exceptions:
 
 - `README.zh-CN.md`, the Simplified Chinese homepage. Keep it in step with `README.md`.
 - Built-in locale catalogs (`**/core/locales/*.js`, `**/core/i18n*.js`) and their tests, which hold translations and endonym language labels. Automated key and placeholder parity checks against `en` guard them (see [Arbor ADR 0008](arbor/docs/adr/0008-static-builtin-locale-catalogs.md)).
+- Localized Arbor Settings tab titles in a mod's `mod.json` (`arborSettings.titles`, [Arbor ADR 0017](arbor/docs/adr/0017-manifest-declared-settings-extensions.md)).
 
 ## 3. Checks
 
@@ -44,12 +48,13 @@ node --test <work>/tests/*.test.js    # logic tests only
 
 `check.sh` exits non-zero on any of:
 
-- a `RECIPE.md` missing one of its six sections, larger than 48 KB, or with a first paragraph over 500 characters;
+- a `RECIPE.md` missing one of its six sections, containing leftover `TODO(scaffold)` placeholders, larger than 48 KB, or with a first paragraph over 500 characters;
 - invalid JSON;
 - GPUI hygiene: `setTimeout`, `setInterval`, DOM globals, window queries on a callback `cx`, numeric `.line_height(N)`, a `main.js` whose `init()` bails on `!herdr.window()` without retrying from `render()`;
 - a `core/` module that imports `gpui-kit`, `gpui-base`, or `herdr`, or a view module over 800 lines;
 - duplicate ADR numbers, or a glossary `_Owner_:` path that does not exist;
 - a layout that references a mod which is neither in the work nor shipped with Herdr;
+- a Go module under `<work>/cli/go.mod` failing `go vet ./...`, `CGO_ENABLED=0 go test -count=1 ./...`, or `CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -o /dev/null ./...` (skipped with a warning when `go` is not on `PATH`, unless `REQUIRE_GO=1`);
 - drifted or undeclared mirror copies (fix with `./scripts/mirror.sh <work> --fix`);
 - environment leakage: your home directory path, or any string listed in an optional, untracked `.leakcheck` file at the repository root (one host name, machine name, or user name per line);
 - `herdr-app check` failing on a mod (skipped with a warning when `herdr-app` is not on `PATH`);

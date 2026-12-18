@@ -2,12 +2,17 @@
 // height (Herdr popups need a definite height), and the text its Copy page copies.
 //
 // Main page:  Peek · Copy ▸ · Rename… | Split right · Split down |
-//             Mark as read · Add/Remove To-Do · Restart agent · Pin / Unpin (Sessions only) | Close
+//             Mark as read · Add/Remove To-Do · Restart agent · [Restart with account ▸] ·
+//             Pin / Unpin (Sessions only) | Close
 // Copy page:  ‹ Copy · Path · Resume command · Title  (never taller than the main page)
+// Accounts page: ‹ Restart with account · [note] · the machine's Accounts (scrolls past the
+//             main page's height). Restart with account shows only when an account manager
+//             runs on the Session's machine (core/account-restart.js).
 //
 // Rename… is always present for Sidebar rows (with a muted "Double-click" hint) and Narrow Rail
 // pucks (without the hint, since pucks focus on click and never rename on double-click).
-// A Focus Dock pill (`origin: "dock"`) gets the dock's own rows instead (core/dock-menu.js).
+// A Focus Dock pill (`origin: "dock"`) gets the dock's own rows instead (core/dock-menu.js),
+// with the same Restart with account row and Accounts page.
 
 import { dockSessionMenuRows } from "./dock-menu.js";
 import { isSplitPaneKind, SESSION_MENU_LAYOUT } from "./session-rename.js";
@@ -69,10 +74,11 @@ export function sessionMenuShowsRenameHint(target = {}) {
 }
 
 /** Ordered row ids of the main page (`SEPARATOR` marks a divider). */
-export function sessionMenuRows(target = {}) {
-  if (target?.origin === "dock") return dockSessionMenuRows(target.dock ?? {});
+export function sessionMenuRows(target = {}, { accounts = false } = {}) {
+  if (target?.origin === "dock") return dockSessionMenuRows(target.dock ?? {}, { accounts });
   const split = isSplitPaneKind(target?.kind);
   const rows = ["peek", "copy", "rename", SEPARATOR, "split-right", "split-down", SEPARATOR, "mark-read", "todo", "restart"];
+  if (accounts) rows.push("restart-account");
   if (!split) rows.push("pin");
   rows.push(SEPARATOR, "close");
   return rows;
@@ -90,9 +96,23 @@ export function sessionMenuRowsHeight(rows) {
   return 2 * L.PADDING + body + (count - 1) * L.ROW_GAP;
 }
 
-/** Explicit popup height: the main page (the Copy page and rename mode always fit inside it). */
-export function sessionMenuHeight(target = {}) {
-  return sessionMenuRowsHeight(sessionMenuRows(target));
+/**
+ * Explicit popup height: the main page (the Copy page and rename mode always fit inside it).
+ * `accounts`: the main page shows Restart with account.
+ */
+export function sessionMenuHeight(target = {}, { accounts = false } = {}) {
+  return sessionMenuRowsHeight(sessionMenuRows(target, { accounts }));
+}
+
+// The Accounts page's note explaining why the user must choose (up to three lines of small text).
+export const SESSION_ACCOUNT_NOTE_HEIGHT = 52;
+
+/** Height of the Accounts page: back row, optional note, `count` Accounts, capped at `cap`. */
+export function sessionAccountPageHeight({ count = 0, note = false, cap = Infinity } = {}) {
+  const L = SESSION_MENU_LAYOUT;
+  const items = 1 + (note ? 1 : 0) + count;
+  const body = L.ROW_HEIGHT * (1 + count) + (note ? SESSION_ACCOUNT_NOTE_HEIGHT : 0) + (items - 1) * L.ROW_GAP;
+  return Math.min(cap, 2 * L.PADDING + body);
 }
 
 /** True when a done or blocked Session has not been marked as read since its last state change. */
@@ -101,7 +121,11 @@ export function isSessionUnread(target, dismissedDone = {}, doneStamp = 1) {
   return !isMarkedRead(dismissedDone, target?.sessionKey ?? target?.key ?? target?.tabId, doneStamp);
 }
 
-const SAFE_SHELL_WORD = /^[A-Za-z0-9_@%+=:,./-]+$/;
+// A leading `=` stays quoted: zsh expands an unquoted `=name` into that command's path.
+const SAFE_SHELL_WORD = /^[A-Za-z0-9_@%+:,./-][A-Za-z0-9_@%+=:,./-]*$/;
+// C0/C1 controls and DEL: typed into a terminal they act as keystrokes (Enter, Ctrl-C, Escape),
+// and no POSIX quoting can carry them safely.
+const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f]/;
 
 /** POSIX-quote one argument for a shell command line. */
 export function shellQuote(arg) {
@@ -110,9 +134,18 @@ export function shellQuote(arg) {
   return `'${s.replace(/'/g, `'\\''`)}'`;
 }
 
-/** A shell command line for an argv (what Copy ▸ Resume command copies and Restart types). */
+/** True when `arg` holds a character no typed command line may carry (see CONTROL_CHARS). */
+export function hasControlChars(arg) {
+  return CONTROL_CHARS.test(String(arg ?? ""));
+}
+
+/**
+ * A shell command line for an argv (what Copy ▸ Resume command copies and Restart types), or ""
+ * when an argument holds a control character.
+ */
 export function shellCommandLine(argv) {
-  return Array.isArray(argv) && argv.length > 0 ? argv.map(shellQuote).join(" ") : "";
+  if (!Array.isArray(argv) || argv.length === 0 || argv.some(hasControlChars)) return "";
+  return argv.map(shellQuote).join(" ");
 }
 
 /**

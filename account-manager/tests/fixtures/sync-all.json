@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "harness": "claude",
+  "results": [
+    {
+      "account": "acc2",
+      "linked": [],
+      "unshared": [
+        "mystery-dir"
+      ],
+      "overwritten": [],
+      "deferred": "live_session"
+    },
+    {
+      "account": "work",
+      "linked": [],
+      "unshared": [
+        "mystery-dir"
+      ],
+      "overwritten": [],
+      "deferred": ""
+    }
+  ]
+}

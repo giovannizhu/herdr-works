@@ -118,7 +118,7 @@ describe("ArborController — 4-tier session attention and OSC 7501 Needs-you sn
         { address: "t2", pane: "p-2", space: "sp-1", tab: "tab-blocked-q", status: "blocked", program: codex, title: "Schema design", seq: 5, focused: false },
         { address: "t3", pane: "p-3", space: "sp-1", tab: "tab-blocked-auth", status: "blocked", program: claude, title: "Push branch", seq: 4, focused: false },
         { address: "t4", pane: "p-4", space: "sp-1", tab: "tab-working", status: "working", program: claude, title: "Run test suite", seq: 3, focused: false },
-        { address: "t5", pane: "p-5", space: "sp-1", tab: "tab-done", status: "done", program: claude, title: "Update docs", seq: 2, focused: false },
+        { address: "t5", pane: "p-5", space: "sp-1", tab: "tab-done", status: "done", since: 95_000, program: claude, title: "Update docs", seq: 2, focused: false },
       ],
       terminals: [
         {
@@ -202,7 +202,7 @@ describe("ArborController — 4-tier session attention and OSC 7501 Needs-you sn
     await controller.refreshBlockedSnippets(snapshot);
     assert.equal(calls.hc.length, 0);
 
-    // Viewing tab-done transitions it to idle WITHOUT bumping lastMeaningfulTime
+    // Viewing tab-done transitions it to idle; herdr-core leaves `since`, so its Last State Change holds
     const viewedSnap = {
       ...snapshot,
       now: 120_000,
@@ -227,7 +227,7 @@ describe("ArborController — 4-tier session attention and OSC 7501 Needs-you sn
     );
     assert.equal(doneNowIdle.status, "idle");
     assert.equal(doneNowIdle.attention.tier, "idle");
-    assert.equal(doneNowIdle.lastMeaningfulTime, 95_000);
+    assert.equal(doneNowIdle.lastStateChangeAt, 95_000);
   });
 
   it("falls back asynchronously to hc read --lines 6 when OSC report.msg is absent, caches per terminal + blocked transition, invalidates on re-block, and respects check-safe / hidden guards", async () => {

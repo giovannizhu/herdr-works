@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "error": {
+    "code": "profile_in_use",
+    "message": "cannot remove profile while Live Sessions are running (pass --force to override)",
+    "exitCode": 2
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "place": "none",
+  "title": "Translate",
+  "overlay": { "kind": "window", "frame": "none", "width": 8, "height": 8 },
+  "arborSettings": {
+    "id": "translate",
+    "title": "Translate",
+    "order": 80,
+    "titles": {
+      "zh-CN": "翻译",
+      "zh-TW": "翻譯",
+      "ja": "翻訳",
+      "ko": "번역",
+      "es": "Traducción",
+      "fr": "Traduction",
+      "de": "Übersetzung"
+    }
+  },
+  "palette": [
+    { "title": "Translate: Toggle Loupe", "command": "mod.open", "args": { "name": "translate" }, "words": "translate loupe language reading" }
+  ]
+}

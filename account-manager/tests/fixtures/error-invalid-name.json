@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "error": {
+    "code": "invalid_profile_name",
+    "message": "profile name \"default\" is reserved",
+    "exitCode": 2
+  }
+}

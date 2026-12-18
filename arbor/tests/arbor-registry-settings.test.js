@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import {
   ARBOR_DATA_SUBDIR,
   DEFAULT_ARBOR_SETTINGS,
-  DEFAULT_CANOPY_SETTINGS,
   SHARED_KEYS,
   createArborStorage,
   normalizeSettings,
@@ -72,7 +71,6 @@ describe("ArborStorage — persistent JSON storage under appHome()/data/herdr-wo
       dockRecentLimit: 3,
       dockRightZone: "tabs",
       defaultAgent: null,
-      canopy: DEFAULT_CANOPY_SETTINGS,
     });
     assert.deepEqual(loaded.settings, DEFAULT_ARBOR_SETTINGS);
     assert.deepEqual(loaded.registry, { version: 1, workspaces: {} });
@@ -100,7 +98,6 @@ describe("ArborStorage — persistent JSON storage under appHome()/data/herdr-wo
       dockRecentLimit: 3,
       dockRightZone: "tabs",
       defaultAgent: null,
-      canopy: DEFAULT_CANOPY_SETTINGS,
     });
 
     // Reloading from persisted disk returns exact saved state
@@ -236,6 +233,78 @@ function makeSpace({ id, name, folder, machine = null, active = false, tabs = []
     tabs,
   };
 }
+
+describe("Arbor Settings and the legacy `canopy` field (Canopy Store seed, ADR 0019)", () => {
+  const setPath = `/fake/herdr-home/${ARBOR_DATA_SUBDIR}/settings.json`;
+  const legacyCanopy = {
+    statusBar: { left: ["global.disk_net", "unknown.chip"], visible: false },
+    paneHeader: { reveal: "hidden" },
+    extra: [1, { kept: true }],
+  };
+
+  it("keeps an existing `canopy` field byte-for-byte across settings saves, from this and other instances", async () => {
+    const original = `${JSON.stringify({ locale: "de", showInbox: true, canopy: legacyCanopy }, null, 2)}\n`;
+    const legacyBlock = JSON.stringify(legacyCanopy, null, 2).replace(/\n/g, "\n  ");
+    assert.ok(original.includes(legacyBlock));
+
+    const fake = makeFakeFs({ [setPath]: original });
+    const shared = new Map();
+    const host = {
+      ...fake.port,
+      shared: (key) => shared.get(key),
+      setShared: (key, value) => shared.set(key, value),
+    };
+    const controller = createArborController(host);
+    await controller.loadPersistence();
+    controller.registry.updateSettings({ showInbox: false });
+    // Nobody edits the legacy field through Arbor Settings any more.
+    controller.registry.updateSettings({ canopy: { statusBar: { visible: true } } });
+    await controller.flushPersistence();
+    const saved = fake.files.get(setPath);
+    assert.equal(JSON.parse(saved).showInbox, false);
+    assert.ok(saved.includes(legacyBlock), "legacy canopy block must survive verbatim");
+
+    // An overlay instance that never loads (it adopts the shared settings) keeps it too.
+    const overlay = createArborController(host);
+    overlay.registry.updateSettings({ locale: "fr" });
+    await overlay.flushPersistence();
+    const savedByOverlay = fake.files.get(setPath);
+    assert.equal(JSON.parse(savedByOverlay).locale, "fr");
+    assert.ok(savedByOverlay.includes(legacyBlock));
+  });
+
+  it("keeps the `canopy` field when a settings edit made before the disk load is saved, before or after that load", async () => {
+    const original = `${JSON.stringify({ locale: "de", showInbox: true, canopy: legacyCanopy }, null, 2)}\n`;
+    const fake = makeFakeFs({ [setPath]: original });
+
+    // The edit is flushed before the load ever runs.
+    const early = createArborController(fake.port);
+    early.registry.updateSettings({ showInbox: false });
+    await early.flushPersistence();
+    assert.equal(JSON.parse(fake.files.get(setPath)).showInbox, false);
+    assert.deepEqual(JSON.parse(fake.files.get(setPath)).canopy, legacyCanopy);
+
+    // The edit is still pending when the load completes, and the load persists it.
+    fake.files.set(setPath, original);
+    const pending = createArborController(fake.port);
+    pending.registry.updateSettings({ locale: "fr" });
+    await pending.loadPersistence();
+    await pending.flushPersistence();
+    assert.equal(JSON.parse(fake.files.get(setPath)).locale, "fr");
+    assert.deepEqual(JSON.parse(fake.files.get(setPath)).canopy, legacyCanopy);
+  });
+
+  it("never adds a `canopy` field to a settings file that has none", async () => {
+    const fake = makeFakeFs({ [setPath]: `${JSON.stringify({ locale: "en" }, null, 2)}\n` });
+    const controller = createArborController(fake.port);
+    await controller.loadPersistence();
+    controller.registry.updateSettings({ showInbox: false });
+    await controller.flushPersistence();
+    assert.equal("canopy" in JSON.parse(fake.files.get(setPath)), false);
+    assert.equal("canopy" in normalizeSettings({}), false);
+    assert.equal("canopy" in DEFAULT_ARBOR_SETTINGS, false);
+  });
+});
 
 describe("ArborController — persistent Workspace Registry and Dormant lifecycle", () => {
   it("auto-registers spaces and Folder Navigator picks, transitions closed Workspaces in-place to Dormant sorted alphabetically below active siblings, and persists across restarts", async () => {

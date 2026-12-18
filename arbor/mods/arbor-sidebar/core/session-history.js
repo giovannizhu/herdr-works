@@ -487,7 +487,7 @@ export function createSessionHistoryStore(host = {}, storage = null, options = {
                 program: sa.program,
                 title: sa.title,
                 terminalAddr: sa.address || sa.terminal,
-                updatedAt: session.lastMeaningfulTime || now,
+                updatedAt: session.lastStateChangeAt ?? now,
               });
             }
           } else {
@@ -499,7 +499,7 @@ export function createSessionHistoryStore(host = {}, storage = null, options = {
               program: session.program,
               title: session.title,
               terminalAddr: session.agentAddress || session.terminal,
-              updatedAt: session.lastMeaningfulTime || now,
+              updatedAt: session.lastStateChangeAt ?? now,
             });
           }
         }

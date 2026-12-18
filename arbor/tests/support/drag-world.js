@@ -5,18 +5,25 @@ import { DRAG_COMMIT_KEY } from "../../mods/arbor-pane/core/pane-drag.js";
 export const API = "/Users/alice/Projects/api";
 export const WS_API = `local:${API}`;
 
-export function makeLayout({ dock = true } = {}) {
+/**
+ * The Arbor layout's shape. `dock` / `sidebar` are `true` (mounted and shown), `"hidden"` (mounted
+ * in a hidden block) or `false` (not mounted); root `movable` is absent unless given.
+ */
+export function makeLayout({ dock = true, sidebar = true, movable } = {}) {
+  const mount = (mod, state) =>
+    state ? { content: { mod }, ...(state === "hidden" ? { hidden: true } : {}) } : {};
   return {
     id: "root",
     type: "row",
     divider: { width: 1 },
+    ...(movable !== undefined ? { movable } : {}),
     children: [
-      { id: "sidebar", size: { px: 272 }, content: { mod: "arbor-sidebar" } },
+      { id: "sidebar", size: { px: 272 }, ...mount("arbor-sidebar", sidebar) },
       {
         id: "work",
         type: "column",
         children: [
-          { id: "tabs", size: { px: 42 }, ...(dock ? { content: { mod: "arbor-dock" } } : {}) },
+          { id: "tabs", size: { px: 42 }, ...mount("arbor-dock", dock) },
           {
             id: "work-body",
             type: "row",
@@ -25,7 +32,19 @@ export function makeLayout({ dock = true } = {}) {
             children: [
               {
                 id: "main",
-                content: { tab: "active", pane: { gap: 8, header: { height: 30, position: "top", reveal: "always" } } },
+                content: {
+                  tab: "active",
+                  pane: {
+                    gap: 8,
+                    header: {
+                      content: { mod: "arbor-pane" },
+                      program_background: true,
+                      height: 30,
+                      position: "top",
+                      reveal: "always",
+                    },
+                  },
+                },
               },
             ],
           },
@@ -40,8 +59,10 @@ export function makeLayout({ dock = true } = {}) {
  * One fake Herdr window: Workspace `api` with a 2-pane Session (pA focused, pB) and a solo
  * Session (pS). `run` mutates the world like Herdr would. Each call returns a separate mod realm
  * (its own `root`) over the same shared store, like arbor-pane / arbor-sidebar / arbor-dock.
+ * `layout` replaces the `makeLayout({ dock, sidebar })` tree; `world.setLayout()` swaps it later.
  */
-export function makeWorld({ dock = true, zoom = 1 } = {}) {
+export function makeWorld({ dock = true, sidebar = true, zoom = 1, layout = null } = {}) {
+  let currentLayout = layout;
   const shared = new Map();
   const commits = [];
   const runCalls = [];
@@ -83,7 +104,7 @@ export function makeWorld({ dock = true, zoom = 1 } = {}) {
     spaces: () => spaces,
     panes: () => panes,
     focused: () => focused,
-    layout: () => makeLayout({ dock }),
+    layout: () => currentLayout ?? makeLayout({ dock, sidebar }),
     settings: () => ({ zoom }),
     shared: (k) => shared.get(k),
     setShared: (k, v) => {
@@ -113,5 +134,8 @@ export function makeWorld({ dock = true, zoom = 1 } = {}) {
   };
 
   const realm = () => ({ window: { viewport_size: () => ({ width: 1280 * zoom, height: 800 * zoom }) } });
-  return { herdr, shared, commits, runCalls, realm, zoom, focused: () => focused };
+  const setLayout = (next) => {
+    currentLayout = next;
+  };
+  return { herdr, shared, commits, runCalls, realm, zoom, focused: () => focused, setLayout };
 }

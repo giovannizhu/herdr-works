@@ -5,23 +5,7 @@ import { normalizeAccentColor, normalizeColorOverrideMap } from "./accent.js";
 import { DEFAULT_LOCALE, normalizeLocale } from "./i18n.js";
 import { normalizePinList } from "./pin-store.js";
 import { normalizeTodoMap } from "./session-todo.js";
-import {
-  CANOPY_PANE_CHIP_IDS,
-  CANOPY_SHARED_KEY,
-  CANOPY_STATUS_CHIP_IDS,
-  DEFAULT_CANOPY_SETTINGS,
-  mergeCanopySettings,
-  normalizeCanopySettings,
-} from "./canopy-schema.js";
-
-export {
-  CANOPY_PANE_CHIP_IDS,
-  CANOPY_SHARED_KEY,
-  CANOPY_STATUS_CHIP_IDS,
-  DEFAULT_CANOPY_SETTINGS,
-  mergeCanopySettings,
-  normalizeCanopySettings,
-};
+import { CANOPY_SHARED_KEY } from "./canopy-schema.js";
 
 export const ARBOR_DATA_SUBDIR = "data/herdr-works/arbor";
 
@@ -56,6 +40,8 @@ export const SHARED_KEYS = Object.freeze({
   MACHINE_HOMES: "herdr-works.arbor.machineHomes",
   REVEAL: "herdr-works.arbor.reveal",
   SYSTEM_NOTIFY_TEST_STATUS: "herdr-works.arbor.systemNotifyTestStatus",
+  // `{ id, at }` while a sidebar menu popup is open: it holds the Session order (order-hold.js).
+  MENU_OPEN: "herdr-works.arbor.menuOpen",
 });
 
 export const DEFAULT_ARBOR_SETTINGS = Object.freeze({
@@ -68,7 +54,6 @@ export const DEFAULT_ARBOR_SETTINGS = Object.freeze({
   // Right zone of the Focus Dock: "tabs" (Dock Tabs, kept until closed) or "recent".
   dockRightZone: "tabs",
   defaultAgent: null,
-  canopy: DEFAULT_CANOPY_SETTINGS,
 });
 
 export const DEFAULT_REGISTRY_DOC = Object.freeze({
@@ -110,7 +95,9 @@ export function normalizeSettings(raw) {
     dockRecentLimit,
     dockRightZone,
     defaultAgent,
-    canopy: normalizeCanopySettings(src.canopy),
+    // Legacy Canopy settings (ADR 0019): the Canopy Store seeds its own file from this field once.
+    // Arbor Settings passes it through verbatim, never edits or drops it, and never adds one.
+    ...("canopy" in src ? { canopy: src.canopy } : {}),
   };
 }
 
@@ -223,6 +210,32 @@ function joinPath(base, rel) {
   return cleanBase ? `${cleanBase}/${cleanRel}` : cleanRel;
 }
 
+const SETTINGS_FILE = "settings.json";
+
+function parseJsonText(text) {
+  if (typeof text !== "string" || !text) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Arbor Settings' legacy `canopy` field (ADR 0019) mirrors the file on disk: a settings save
+ * carries the field the file holds now, verbatim, and never adds one. So no in-memory copy
+ * (a save made before the load, or by an overlay that never loads) can drop or replace it.
+ */
+function withDiskLegacyCanopy(text, diskText) {
+  const payload = parseJsonText(text);
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return text;
+  const disk = parseJsonText(diskText);
+  const diskHasField = Boolean(disk) && typeof disk === "object" && !Array.isArray(disk) && "canopy" in disk;
+  if (!diskHasField && !("canopy" in payload)) return text;
+  const { canopy: _inMemory, ...own } = payload;
+  return `${JSON.stringify(diskHasField ? { ...own, canopy: disk.canopy } : own, null, 2)}\n`;
+}
+
 export function createArborStorage(port = {}, options = {}) {
   const readOnly = Boolean(options.readOnly);
   const debounceMs = Math.max(0, options.debounceMs ?? 250);
@@ -261,8 +274,11 @@ export function createArborStorage(port = {}, options = {}) {
     }
   }
 
-  async function writeTextAtomic(filename, text) {
+  async function writeTextAtomic(filename, payloadText) {
     if (readOnly) return false;
+    const textOver = (diskText) =>
+      filename === SETTINGS_FILE ? withDiskLegacyCanopy(payloadText, diskText) : payloadText;
+    let text = payloadText;
     const dir = dataDir();
     const path = filePath(filename);
     if (!dir || !path) return false;
@@ -283,6 +299,7 @@ export function createArborStorage(port = {}, options = {}) {
         }
       }
       try {
+        text = textOver(expected);
         await port.writeTextFile(path, text, expected);
         lastKnownText.set(filename, text);
         return true;
@@ -296,6 +313,7 @@ export function createArborStorage(port = {}, options = {}) {
             current = null;
           }
           try {
+            text = textOver(current);
             await port.writeTextFile(path, text, current);
             lastKnownText.set(filename, text);
             return true;
@@ -335,7 +353,10 @@ export function createArborStorage(port = {}, options = {}) {
   function scheduleSaveJson(filename, payload) {
     if (readOnly) return;
     const text = `${JSON.stringify(payload, null, 2)}\n`;
-    if (lastKnownText.get(filename) === text) {
+    const known = lastKnownText.get(filename);
+    const onDisk =
+      filename === SETTINGS_FILE && lastKnownText.has(filename) ? withDiskLegacyCanopy(text, known) : text;
+    if (known === onDisk) {
       pendingWrites.delete(filename);
       return;
     }

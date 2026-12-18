@@ -16,6 +16,7 @@ import {
 } from "./core/machine-summary.js";
 import { DEFAULT_LOCALE, createTranslator } from "./core/i18n.js";
 import { statusToken } from "./core/agent-status.js";
+import { STATUS_ROLE } from "./core/status-role.js";
 
 const stop = (_e, cx) => cx.stop_propagation();
 
@@ -29,7 +30,7 @@ export function openMachineSummaryOverlay(herdr, at = null) {
     height: MACHINE_SUMMARY_POPUP_HEIGHT,
     ...(at ? { at } : { at: "pointer" }),
     props: {
-      overlayMode: "machine-summary",
+      overlayMode: STATUS_ROLE.MACHINE_SUMMARY,
     },
   });
 }

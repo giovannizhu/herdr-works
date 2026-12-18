@@ -18,7 +18,6 @@ export const EN_LOCALE = Object.freeze({
   // Arbor Settings dialog (General tab)
   "settings.title": "Arbor Settings",
   "settings.tab.general": "General",
-  "settings.tab.bars": "Bars & Detectors",
   "settings.tab.shortcuts": "Shortcuts",
   "settings.section.language": "LANGUAGE",
   "settings.language.title": "Display Language",
@@ -85,6 +84,7 @@ export const EN_LOCALE = Object.freeze({
   "canopy.system.windowTitle.shortTitle": "OS window title",
   "canopy.system.windowTitle.detail":
     "Formats the OS window title with active Workspace, branch, and blocked count.",
+  "canopy.dialog.title": "Bars & Detectors",
   "canopy.studio.subtitle": "Drag detectors freely onto Pane Bar, Bottom Bar, or both.",
   "canopy.presets.label": "Presets:",
   "canopy.preset.quiet": "Quiet",
@@ -366,6 +366,7 @@ export const EN_LOCALE = Object.freeze({
 
   // Canopy Telemetry Rows (`core/telemetry-row.js`)
   "telemetry.fallback.shell": "shell",
+  "telemetry.account.default": "Default",
   "telemetry.palette.commands": "commands",
   "telemetry.host.badge.loading": "loading",
   "telemetry.host.badge.offline": "offline",
@@ -382,6 +383,7 @@ export const EN_LOCALE = Object.freeze({
   "status.agents.focusBlockedTooltip": "Focus blocked session",
   "status.quota.tooltip": "Account usage",
   "status.palette.tooltip": "Open command palette",
+  "status.customize.tooltip": "Customize bars",
 
   // Multi-Machine Summary Popup (`arbor-status/machine-summary-popup.js`)
   "machine.popup.title": "Machines",
@@ -564,6 +566,18 @@ export const EN_LOCALE = Object.freeze({
   "menu.session.restartUnresolved": "Nothing to resume",
   "menu.session.restartTimeout": "Agent didn’t exit",
   "menu.session.restartFailed": "Restart failed",
+  "menu.session.restartWithAccount": "Restart with account",
+  "accountRestart.note.missing": "{account} no longer exists. Choose an account to restart under.",
+  "accountRestart.note.unavailable": "{account} can't launch right now. Choose an account to restart under.",
+  "accountRestart.note.unknown": "This session's account is unknown. Choose an account to restart under.",
+  "accountRestart.note.refused": "Can't restart under {account}: {reason}",
+  "accountRestart.reason.launcher": "herdr-accounts was not found on this machine.",
+  "accountRestart.reason.gateway": "its Magpie gateway is not reachable.",
+  "accountRestart.reason.magpieSetup": "its Magpie setup is incomplete.",
+  "accountRestart.reason.apiKey": "its API key is missing.",
+  "accountRestart.reason.notFound": "it no longer exists.",
+  "accountRestart.reason.customRunner": "this agent starts through a custom command.",
+  "accountRestart.reason.unknown": "the account manager could not check it.",
   "menu.session.pin": "Pin",
   "menu.session.unpin": "Unpin",
   "menu.dock.closeTab": "Close tab",

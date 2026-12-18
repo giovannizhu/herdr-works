@@ -1,0 +1,33 @@
+{
+  "place": "none",
+  "title": "Voice settings",
+  "overlay": {
+    "kind": "dialog",
+    "width": 580,
+    "height": 640
+  },
+  "palette": [
+    {
+      "title": "Voice: Settings",
+      "command": "mod.open",
+      "args": {
+        "name": "voice-settings"
+      },
+      "words": "dictation speech setup install shortcut vocabulary model language"
+    }
+  ],
+  "arborSettings": {
+    "id": "voice",
+    "title": "Voice",
+    "order": 65,
+    "titles": {
+      "zh-CN": "语音",
+      "zh-TW": "語音",
+      "ja": "音声入力",
+      "ko": "음성 입력",
+      "es": "Voz",
+      "fr": "Voix",
+      "de": "Spracheingabe"
+    }
+  }
+}

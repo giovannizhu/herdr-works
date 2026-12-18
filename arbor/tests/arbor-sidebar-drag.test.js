@@ -1290,7 +1290,7 @@ describe("sidebar-drag — arbor-sidebar view wiring", () => {
     assert.match(mainSrc, /sidebarDrag\.closeSidebarDrag\(/);
     // Threshold, Escape / right-click cancel, and the handoff are Drag Runtime behaviour
     // (arbor-drag-runtime.test.js); the adapter only arms the runtime with the row's item.
-    assert.match(dragHelperSrc, /createDragRuntime\(\{ region: "sidebar", herdr \}\)/);
+    assert.match(dragHelperSrc, /createDragRuntime\(\{ region: "sidebar", herdr, canopy: view\.controller\?\.canopy \?\? null \}\)/);
     assert.match(dragHelperSrc, /\.on_mouse_down\("right",\s*\(e,\s*rightCx\)\s*=>\s*\{\s*rightCx\.stop_propagation\(\);/);
     assert.match(dragHelperSrc, /\.on_click\(\(e,\s*clickCx\)\s*=>\s*\{\s*clickCx\.stop_propagation\(\);/);
 

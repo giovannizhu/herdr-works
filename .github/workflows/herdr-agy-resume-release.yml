@@ -1,0 +1,60 @@
+# Publish herdr-agy-resume (Agy Auto Resume) release builds.
+#
+# Push a tag named herdr-agy-resume-v<version> (for example
+# herdr-agy-resume-v0.1.0). The workflow runs Go vet, tests, and Windows
+# cross-compile checks, builds static CGO_ENABLED=0 executables for macOS
+# (arm64, amd64), Linux (amd64, arm64), and Windows (amd64, arm64) via
+# agy-auto-resume/cli/scripts/build-release.sh, packages tarballs/zips +
+# SHA256SUMS, and publishes a GitHub release with --latest=false so this work
+# never hijacks the repository's "latest" tag.
+name: herdr-agy-resume release
+
+on:
+  push:
+    tags:
+      - "herdr-agy-resume-v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: agy-auto-resume/cli/go.mod
+          cache: false
+
+      - name: Test
+        working-directory: agy-auto-resume/cli
+        run: |
+          go vet ./...
+          CGO_ENABLED=0 go test -count=1 ./...
+          go test -race -count=1 ./...
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -o /dev/null ./cmd/herdr-agy-resume
+          CGO_ENABLED=0 GOOS=windows GOARCH=arm64 go build -o /dev/null ./cmd/herdr-agy-resume
+
+      - name: Lint release & installer scripts
+        run: |
+          bash -n agy-auto-resume/install.sh
+          bash -n agy-auto-resume/cli/scripts/build-release.sh
+          shellcheck agy-auto-resume/install.sh agy-auto-resume/cli/scripts/build-release.sh
+
+      - name: Build release artifacts
+        run: |
+          VERSION="${GITHUB_REF_NAME#herdr-agy-resume-v}"
+          rm -rf dist
+          ./agy-auto-resume/cli/scripts/build-release.sh "$VERSION" dist
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#herdr-agy-resume-v}"
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "herdr-agy-resume ${VERSION}" \
+            --notes "Agy Auto Resume Host Daemon executable for macOS, Linux, and Windows. Install with agy-auto-resume/install.sh (macOS/Linux) or agy-auto-resume/install.ps1 (Windows), or verify archives manually against SHA256SUMS." \
+            --latest=false

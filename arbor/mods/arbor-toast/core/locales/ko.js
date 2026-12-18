@@ -18,7 +18,6 @@ export const KO_LOCALE = Object.freeze({
   // Arbor Settings dialog (General tab)
   "settings.title": "Arbor 설정",
   "settings.tab.general": "일반",
-  "settings.tab.bars": "표시줄 및 감지기",
   "settings.tab.shortcuts": "단축키",
   "settings.section.language": "언어",
   "settings.language.title": "표시 언어",
@@ -85,6 +84,7 @@ export const KO_LOCALE = Object.freeze({
   "canopy.system.windowTitle.shortTitle": "OS 창 제목",
   "canopy.system.windowTitle.detail":
     "OS 창 제목에 활성 워크스페이스, 브랜치, 확인 필요 개수를 표시합니다.",
+  "canopy.dialog.title": "표시줄 및 감지기",
   "canopy.studio.subtitle": "감지기를 창 표시줄, 하단 표시줄 또는 양쪽 모두로 자유롭게 드래그하세요.",
   "canopy.presets.label": "프리셋:",
   "canopy.preset.quiet": "간결",
@@ -366,6 +366,7 @@ export const KO_LOCALE = Object.freeze({
 
   // Canopy Telemetry Rows (`core/telemetry-row.js`)
   "telemetry.fallback.shell": "셸",
+  "telemetry.account.default": "기본",
   "telemetry.palette.commands": "명령",
   "telemetry.host.badge.loading": "연결 중",
   "telemetry.host.badge.offline": "오프라인",
@@ -382,6 +383,7 @@ export const KO_LOCALE = Object.freeze({
   "status.agents.focusBlockedTooltip": "확인 필요 세션으로 이동",
   "status.quota.tooltip": "계정 사용량",
   "status.palette.tooltip": "명령 팔레트 열기",
+  "status.customize.tooltip": "표시줄 사용자 지정",
 
   // Multi-Machine Summary Popup (`arbor-status/machine-summary-popup.js`)
   "machine.popup.title": "머신",
@@ -564,6 +566,18 @@ export const KO_LOCALE = Object.freeze({
   "menu.session.restartUnresolved": "재개할 대화 없음",
   "menu.session.restartTimeout": "에이전트가 종료되지 않음",
   "menu.session.restartFailed": "다시 시작 실패",
+  "menu.session.restartWithAccount": "계정 선택해 다시 시작",
+  "accountRestart.note.missing": "{account} 계정이 없습니다. 다시 시작할 계정을 고르세요.",
+  "accountRestart.note.unavailable": "{account} 계정은 지금 시작할 수 없습니다. 다시 시작할 계정을 고르세요.",
+  "accountRestart.note.unknown": "이 세션의 계정을 알 수 없습니다. 다시 시작할 계정을 고르세요.",
+  "accountRestart.note.refused": "{account}(으)로 다시 시작할 수 없습니다: {reason}",
+  "accountRestart.reason.launcher": "이 머신에서 herdr-accounts를 찾을 수 없습니다.",
+  "accountRestart.reason.gateway": "Magpie 게이트웨이에 연결할 수 없습니다.",
+  "accountRestart.reason.magpieSetup": "Magpie 설정이 완료되지 않았습니다.",
+  "accountRestart.reason.apiKey": "API 키가 없습니다.",
+  "accountRestart.reason.notFound": "계정이 더 이상 없습니다.",
+  "accountRestart.reason.customRunner": "이 에이전트는 사용자 지정 명령으로 시작됩니다.",
+  "accountRestart.reason.unknown": "계정 관리자가 확인하지 못했습니다.",
   "menu.session.pin": "고정",
   "menu.session.unpin": "고정 해제",
   "menu.dock.closeTab": "탭 닫기",

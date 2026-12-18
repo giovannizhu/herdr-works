@@ -31,6 +31,11 @@ export const ACCENT_PALETTE = Object.freeze({
 // never reads as a round status dot (ADR 0003). RADIUS.sm (4) on a 6-8px box clamps to a circle.
 export const ACCENT_SWATCH_RADIUS = 2;
 
+// The accent of a Session with no Workspace Accent to show, such as Arbor Peek without the Arbor
+// sidebar: drawn in the theme's muted ink. Not a palette key, so nothing derives a color from it,
+// and unlike a missing key (`null` / `undefined`, which derive one) it survives `a || b` fallbacks.
+export const NEUTRAL_ACCENT_KEY = "neutral";
+
 export function isValidAccentKey(key) {
   return typeof key === "string" && Object.prototype.hasOwnProperty.call(ACCENT_PALETTE, key);
 }
@@ -252,6 +257,7 @@ export function isLightTheme(themeObj) {
 }
 
 export function resolveAccentHex(accentKey, themeObj) {
+  if (accentKey === NEUTRAL_ACCENT_KEY && themeObj?.muted) return themeObj.muted;
   const entry = isValidAccentKey(accentKey)
     ? ACCENT_PALETTE[accentKey]
     : ACCENT_PALETTE[ACCENT_PALETTE_KEYS[0]];

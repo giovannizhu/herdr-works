@@ -14,6 +14,7 @@ import {
 } from "./core/account-usage-summary.js";
 import { hexAlpha } from "./core/color.js";
 import { DEFAULT_LOCALE, createTranslator } from "./core/i18n.js";
+import { STATUS_ROLE } from "./core/status-role.js";
 
 const stop = (_e, cx) => cx.stop_propagation();
 
@@ -33,7 +34,7 @@ export function openAccountUsageOverlay(herdr, at = null) {
     height: ACCOUNT_USAGE_POPUP_HEIGHT,
     ...(at ? { at } : { at: "pointer" }),
     props: {
-      overlayMode: "account-usage",
+      overlayMode: STATUS_ROLE.ACCOUNT_USAGE,
     },
   });
 }

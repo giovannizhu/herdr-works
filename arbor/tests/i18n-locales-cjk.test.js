@@ -101,7 +101,6 @@ describe("Arbor built-in CJK locale catalogs (zh-TW & ja)", () => {
 
       // Proper nouns remain untouched
       assert.match(catalog["settings.title"], /Arbor/);
-      assert.ok(catalog["settings.tab.bars"].trim().length > 0);
       assert.ok(catalog["settings.tab.shortcuts"].trim().length > 0);
       assert.match(catalog["canopy.system.dockBadge.detail"], /Herdr/);
       assert.match(catalog["canopy.chip.pane.identity.sample"], /Claude Code/);

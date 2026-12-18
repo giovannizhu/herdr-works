@@ -19,6 +19,8 @@ import {
 import { canonicalWorkspaceKey } from "./registry.js";
 import { expandPathVariants } from "./path-title.js";
 import { describePinZone, sortPinnedFirst } from "./pin-store.js";
+import { compareByLastStateChange } from "./last-state-change.js";
+import { holdComparator } from "./order-hold.js";
 
 /** Expand a leading `~` against the machine's `$HOME` (when known) and normalize. */
 export function expandMachineFolder(rawPath, machineHome = "") {
@@ -79,19 +81,16 @@ export function aggregateWorkspaceStatus(sessions) {
   return top;
 }
 
-// Pinned Sessions first in pin-list order (ADR 0009), then the rest by last meaningful activity.
+// Pinned Sessions first in pin-list order (ADR 0009), then the rest by Last State Change (ADR 0018),
+// or, under an Order Hold, in `heldOrder` (the unpinned tab ids as last shown) with new ones after.
 // Each Session gets a `pinZone` drop-target record for its parent (Workspace or Branch Group).
-function sortSessions(list, ranks = new Map(), parentKey = null) {
+function sortSessions(list, ranks = new Map(), parentKey = null, heldOrder = null) {
   const sorted = sortPinnedFirst(
     list,
     ranks,
     () => "session",
     (s) => s.tabId,
-    (a, b) =>
-      b.lastMeaningfulTime - a.lastMeaningfulTime ||
-      b.leadSeq - a.leadSeq ||
-      a.tabIndex - b.tabIndex ||
-      a.tabId.localeCompare(b.tabId),
+    heldOrder ? holdComparator(heldOrder, (s) => s.tabId, compareByLastStateChange) : compareByLastStateChange,
   );
   const zone = describePinZone(
     parentKey,
@@ -516,14 +515,13 @@ export function listTreeMachines({ spaces = [], runtimeMachines = [], remoteMach
   return [null, ...remoteNames];
 }
 
-const latestFirst = (a, b) =>
-  (b.lastMeaningfulTime ?? 0) - (a.lastMeaningfulTime ?? 0) || (b.leadSeq ?? 0) - (a.leadSeq ?? 0);
+const latestFirst = compareByLastStateChange;
 
 const sessionRef = (s) =>
   s ? { tabId: s.tabId, paneId: s.paneId, spaceId: s.spaceId, address: s.agentAddress ?? s.terminal ?? null } : null;
 
 function projectActiveWorkspace(bucket, ctx) {
-  const { machineId, machineHome, homes, collapsed, ranks, pinnedWorkspaceKeys, registryByKey, workspaceColors, now } = ctx;
+  const { machineId, machineHome, homes, collapsed, ranks, pinnedWorkspaceKeys, registryByKey, workspaceColors, sessionOrderHold, now } = ctx;
   const hasSessions = bucket.sessionRecords.length > 0;
   const candidateRecords = hasSessions ? bucket.sessionRecords : bucket.emptySpaceRecords;
 
@@ -557,7 +555,12 @@ function projectActiveWorkspace(bucket, ctx) {
       inlineBranch = [...distinctBranches][0];
       inlineDetached = candidateRecords.some((r) => r.branch === inlineBranch && r.detached);
     }
-    wsSessions = sortSessions(bucket.sessionRecords.map((r) => r.session), ranks, bucket.key);
+    wsSessions = sortSessions(
+      bucket.sessionRecords.map((r) => r.session),
+      ranks,
+      bucket.key,
+      sessionOrderHold?.get(bucket.key) ?? null,
+    );
     allSessions = wsSessions;
   } else {
     const checkoutMap = new Map();
@@ -599,7 +602,7 @@ function projectActiveWorkspace(bucket, ctx) {
     branchGroups = checkouts.map((co) => {
       const needsBranchSuffix = (folderCounts.get(co.folder) ?? 0) > 1;
       const bgKey = needsBranchSuffix ? `${bucket.key}#${co.folder}@${co.branch}` : `${bucket.key}#${co.folder}`;
-      const sessions = sortSessions(co.sessions, ranks, bgKey);
+      const sessions = sortSessions(co.sessions, ranks, bgKey, sessionOrderHold?.get(bgKey) ?? null);
       return {
         kind: "branch-group",
         key: bgKey,
@@ -734,7 +737,7 @@ function dockEntriesForActive(ws, allSessions, machineHome) {
       genericTitle: Boolean(s.genericTitle),
       status: s.status,
       focused: s.focused,
-      lastMeaningfulTime: s.lastMeaningfulTime ?? 0,
+      lastStateChangeAt: s.lastStateChangeAt ?? null,
       durationMs: s.durationMs ?? null,
       program: s.program
         ? {
@@ -811,6 +814,8 @@ const EMPTY_SET = new Set();
  * - `collapsed`: `{ groups, machines, workspaces, branches }` Sets (UI state).
  * - `pins`: `{ ranks, workspaceKeys }` (pins.js `pinRanks`, pinned Workspace keys).
  * - `reveal`: `{ key, until }` keeps one Dormant Workspace listed while hidden and highlights it.
+ * - `sessionOrderHold`: under an Order Hold, a Map of parent key (Workspace or Branch Group) to its
+ *   unpinned Session tab ids as last shown; null sorts every parent by Last State Change.
  *
  * Returns `{ machines: [{ id, collapsed, activeWorkspaces, dormantWorkspaces, workspaces, nodes }],
  * activeWorkspaces, dockContext, counts }`. `dormantWorkspaces` lists every Dormant Workspace (for
@@ -827,6 +832,7 @@ export function projectWorkspaceTree({
   pins = {},
   workspaceColors = null,
   reveal = { key: null, until: 0 },
+  sessionOrderHold = null,
   now = Date.now(),
 } = {}) {
   const collapsedSets = {
@@ -855,6 +861,7 @@ export function projectWorkspaceTree({
       registryByKey,
       workspaceColors,
       reveal,
+      sessionOrderHold,
       now,
     };
 

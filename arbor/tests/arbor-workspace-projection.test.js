@@ -27,7 +27,7 @@ function sessionsFrom(cwdByTab = {}, extra = {}) {
       title: tab.id,
       status: extra[tab.id]?.status ?? "idle",
       cwd: cwdByTab[tab.id] ?? sp.folder,
-      lastMeaningfulTime: extra[tab.id]?.time ?? 0,
+      lastStateChangeAt: extra[tab.id]?.time ?? null,
       leadSeq: 0,
       focused: false,
     }));
