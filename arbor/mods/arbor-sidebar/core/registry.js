@@ -13,7 +13,6 @@ import {
 import {
   DEFAULT_ARBOR_SETTINGS,
   SHARED_KEYS,
-  mergeCanopySettings,
   normalizeRegistryDoc,
   normalizeSettings,
 } from "./storage.js";
@@ -52,19 +51,10 @@ export function createWorkspaceRegistry(host = {}, storage = null) {
   let settings = normalizeSettings(DEFAULT_ARBOR_SETTINGS);
   let lastSharedRegistryJson = null;
   let lastSharedSettingsJson = null;
-  let lastSharedCanopyJson = null;
   let diskLoaded = false;
 
   // Seed from live shared state if already present in this window (e.g., overlay View instance).
   adoptFromShared();
-
-  function publishCanopy(canopy) {
-    const json = stableStringify(canopy);
-    if (json !== lastSharedCanopyJson) {
-      lastSharedCanopyJson = json;
-      host.setShared?.(SHARED_KEYS.CANOPY, cloneJson(canopy));
-    }
-  }
 
   function publishSettings({ persist = true } = {}) {
     const normalized = normalizeSettings(settings);
@@ -74,7 +64,6 @@ export function createWorkspaceRegistry(host = {}, storage = null) {
       lastSharedSettingsJson = json;
       host.setShared?.(SHARED_KEYS.SETTINGS, cloneJson(normalized));
     }
-    publishCanopy(normalized.canopy);
     if (persist) {
       storage?.scheduleSaveSettings(normalized);
     }
@@ -101,7 +90,6 @@ export function createWorkspaceRegistry(host = {}, storage = null) {
       if (json !== lastSharedSettingsJson) {
         settings = normalized;
         lastSharedSettingsJson = json;
-        lastSharedCanopyJson = stableStringify(normalized.canopy);
       }
     }
 
@@ -435,11 +423,9 @@ export function createWorkspaceRegistry(host = {}, storage = null) {
 
   function updateSettings(patch = {}) {
     adoptFromShared();
-    const mergedPatch =
-      patch && typeof patch === "object" && "canopy" in patch
-        ? { ...patch, canopy: mergeCanopySettings(settings.canopy, patch.canopy) }
-        : patch;
-    const next = normalizeSettings({ ...settings, ...mergedPatch });
+    // Canopy settings belong to the Canopy Store (ADR 0019); the legacy field is never edited here.
+    const { canopy: _legacyCanopy, ...ownPatch } = patch && typeof patch === "object" ? patch : {};
+    const next = normalizeSettings({ ...settings, ...ownPatch });
     if (stableStringify(next) === stableStringify(settings)) {
       return cloneJson(settings);
     }
@@ -741,9 +727,6 @@ export function createWorkspaceRegistry(host = {}, storage = null) {
     getCollapsedState,
     updateSettings,
     getSettings,
-    publishCanopyIfNeeded() {
-      publishCanopy(settings.canopy);
-    },
     getWorkspace,
     getEntries,
     getArchivedWorkspaces,

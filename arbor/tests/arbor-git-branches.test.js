@@ -308,9 +308,9 @@ describe("ArborController — Git Branch Groups and worktree affiliation", () =>
         { pane: "p-wt2", terminal: "t-wt2", tab: "tab-wt2", title: "Navbar bug", cwd: "/Users/alice/Projects/.worktrees/kit-fix", status: "idle", program: claude, focused: false },
       ],
       agents: [
-        { address: "t-main", pane: "p-main", space: "sp-main", tab: "tab-main", status: "done", program: claude, title: "Release prep", seq: 1, focused: false },
-        { address: "t-wt1", pane: "p-wt1", space: "sp-wt1", tab: "tab-wt1", status: "blocked", program: claude, title: "OAuth flow", seq: 3, focused: false },
-        { address: "t-wt2", pane: "p-wt2", space: "sp-wt2", tab: "tab-wt2", status: "idle", program: claude, title: "Navbar bug", seq: 2, focused: false },
+        { address: "t-main", pane: "p-main", space: "sp-main", tab: "tab-main", status: "done", since: 192_000, program: claude, title: "Release prep", seq: 1, focused: false },
+        { address: "t-wt1", pane: "p-wt1", space: "sp-wt1", tab: "tab-wt1", status: "blocked", since: 205_000, program: claude, title: "OAuth flow", seq: 3, focused: false },
+        { address: "t-wt2", pane: "p-wt2", space: "sp-wt2", tab: "tab-wt2", status: "idle", since: 190_000, program: claude, title: "Navbar bug", seq: 2, focused: false },
       ],
       machines: [{ name: null, layout: "ready" }],
       window: { platform: "macos", visible: true },

@@ -7,6 +7,7 @@ import { div, image, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { hexAlpha } from "./core/color.js";
 import { RADIUS, SPACE, TYPE, readyInk } from "./core/scale.js";
+import { ACCOUNT_BADGE_MAX_WIDTH } from "./core/telemetry-row.js";
 
 const stop = (_e, cx) => cx.stop_propagation();
 
@@ -50,6 +51,22 @@ export function renderStaticPaneChip(t, chip, narrow = false) {
           .font_medium()
           .text_color(t.foreground)
           .child(chip.programName),
+      )
+      .when(Boolean(chip.account?.label), (el) =>
+        // Account Bridge badge: the Account this session runs under (static, pointer-transparent).
+        el.child(
+          div()
+            .flex_none()
+            .max_w(narrow ? ACCOUNT_BADGE_MAX_WIDTH.narrow : ACCOUNT_BADGE_MAX_WIDTH.wide)
+            .truncate()
+            .px(SPACE.s2)
+            .rounded(RADIUS.sm)
+            .border_1()
+            .border_color(t.border)
+            .text_size(TYPE.sm)
+            .text_color(t.muted)
+            .child(chip.account.label),
+        ),
       )
       .when(!narrow && Boolean(chip.detail), (el) =>
         el

@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "fetchedAt": 1733800000000,
+  "harnesses": {
+    "claude": {
+      "accounts": [
+        {
+          "id": "default",
+          "source": "anthropic-oauth",
+          "status": "unavailable",
+          "plan": "",
+          "windows": [],
+          "retryAfterMs": null,
+          "errorCode": "not_signed_in"
+        },
+        {
+          "id": "magpie-alpha",
+          "source": "magpie",
+          "status": "ok",
+          "plan": "",
+          "windows": [],
+          "retryAfterMs": null,
+          "errorCode": null,
+          "provider": {
+            "id": "acme",
+            "name": "Acme Gateway",
+            "kind": "balance"
+          },
+          "balance": {
+            "display": "$12.50",
+            "amount": 12.5,
+            "currency": "USD"
+          }
+        },
+        {
+          "id": "magpie-beta",
+          "source": "magpie",
+          "status": "ok",
+          "plan": "",
+          "windows": [
+            {
+              "id": "5h",
+              "label": "5h",
+              "usedPct": 92,
+              "resetsAt": 1893474000000
+            },
+            {
+              "id": "7d",
+              "label": "7d",
+              "usedPct": 30,
+              "resetsAt": null
+            }
+          ],
+          "retryAfterMs": null,
+          "errorCode": null,
+          "provider": {
+            "id": "other",
+            "name": "Other Plan",
+            "kind": "subscription"
+          }
+        },
+        {
+          "id": "work",
+          "source": "anthropic-oauth",
+          "status": "unavailable",
+          "plan": "",
+          "windows": [],
+          "retryAfterMs": null,
+          "errorCode": "not_signed_in"
+        }
+      ],
+      "suggestion": null
+    }
+  }
+}

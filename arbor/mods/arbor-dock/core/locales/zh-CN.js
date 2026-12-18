@@ -18,7 +18,6 @@ export const ZH_CN_LOCALE = Object.freeze({
   // Arbor Settings dialog (General tab)
   "settings.title": "Arbor 设置",
   "settings.tab.general": "常规",
-  "settings.tab.bars": "状态栏与探测器",
   "settings.tab.shortcuts": "快捷键",
   "settings.section.language": "语言",
   "settings.language.title": "界面语言",
@@ -84,6 +83,7 @@ export const ZH_CN_LOCALE = Object.freeze({
   "canopy.system.windowTitle.shortTitle": "系统窗口标题",
   "canopy.system.windowTitle.detail":
     "在系统窗口标题中显示当前工作区、分支及待处理数量。",
+  "canopy.dialog.title": "状态栏与探测器",
   "canopy.studio.subtitle": "将探测器自由拖放到窗格栏、底部栏，或同时放在两处。",
   "canopy.presets.label": "预设：",
   "canopy.preset.quiet": "极简",
@@ -365,6 +365,7 @@ export const ZH_CN_LOCALE = Object.freeze({
 
   // Canopy Telemetry Rows (`core/telemetry-row.js`)
   "telemetry.fallback.shell": "终端",
+  "telemetry.account.default": "默认",
   "telemetry.palette.commands": "命令",
   "telemetry.host.badge.loading": "连接中",
   "telemetry.host.badge.offline": "离线",
@@ -381,6 +382,7 @@ export const ZH_CN_LOCALE = Object.freeze({
   "status.agents.focusBlockedTooltip": "跳转到待处理会话",
   "status.quota.tooltip": "查看账号用量",
   "status.palette.tooltip": "打开命令面板",
+  "status.customize.tooltip": "自定义状态栏",
 
   // Multi-Machine Summary Popup (`arbor-status/machine-summary-popup.js`)
   "machine.popup.title": "主机状态",
@@ -563,6 +565,18 @@ export const ZH_CN_LOCALE = Object.freeze({
   "menu.session.restartUnresolved": "没有可恢复的对话",
   "menu.session.restartTimeout": "agent 未退出",
   "menu.session.restartFailed": "重启失败",
+  "menu.session.restartWithAccount": "用指定账户重启",
+  "accountRestart.note.missing": "{account} 已不存在。请选择用于重启的账户。",
+  "accountRestart.note.unavailable": "{account} 现在无法启动。请选择用于重启的账户。",
+  "accountRestart.note.unknown": "无法确定此会话的账户。请选择用于重启的账户。",
+  "accountRestart.note.refused": "无法用 {account} 重启：{reason}",
+  "accountRestart.reason.launcher": "此机器上找不到 herdr-accounts。",
+  "accountRestart.reason.gateway": "其 Magpie 网关无法连接。",
+  "accountRestart.reason.magpieSetup": "其 Magpie 设置不完整。",
+  "accountRestart.reason.apiKey": "缺少其 API 密钥。",
+  "accountRestart.reason.notFound": "该账户已不存在。",
+  "accountRestart.reason.customRunner": "此 agent 通过自定义命令启动。",
+  "accountRestart.reason.unknown": "账户管理器无法检查它。",
   "menu.session.pin": "固定",
   "menu.session.unpin": "取消固定",
   "menu.dock.closeTab": "关闭标签页",

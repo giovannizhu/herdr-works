@@ -1,23 +1,18 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
-  ARBOR_DATA_SUBDIR,
-  CANOPY_PANE_CHIP_IDS,
-  CANOPY_STATUS_CHIP_IDS,
-  DEFAULT_ARBOR_SETTINGS,
-  DEFAULT_CANOPY_SETTINGS,
-  SHARED_KEYS,
-  createArborStorage,
-  mergeCanopySettings,
-  normalizeCanopySettings,
-  normalizeSettings,
-} from "../mods/arbor-sidebar/core/storage.js";
+import { ARBOR_DATA_SUBDIR, SHARED_KEYS } from "../mods/arbor-sidebar/core/storage.js";
 import {
   CANOPY_ALL_CHIP_IDS,
+  CANOPY_PANE_CHIP_IDS,
   CANOPY_PRESETS,
+  CANOPY_STATUS_CHIP_IDS,
+  DEFAULT_CANOPY_SETTINGS,
   LEGACY_CHIP_EXPANSIONS,
+  mergeCanopySettings,
+  normalizeCanopySettings,
 } from "../mods/arbor-sidebar/core/canopy-schema.js";
 import { createArborController } from "../mods/arbor-sidebar/core/controller.js";
+import { createCanopyStore } from "../mods/arbor-status/core/canopy-store.js";
 
 function makeFakeFs(initialFiles = {}) {
   const files = new Map(Object.entries(initialFiles));
@@ -84,17 +79,9 @@ describe("Canopy settings schema, backwards-compatibility, pre-hydration safety,
         windowTitle: true,
       },
     });
-    assert.deepEqual(DEFAULT_ARBOR_SETTINGS.canopy, DEFAULT_CANOPY_SETTINGS);
-
-    // Legacy settings.json without canopy key hydrates cleanly with defaults
-    const legacy = normalizeSettings({
-      showInbox: false,
-      dockMode: "multi-row",
-      dockRecentLimit: 5,
-    });
-    assert.equal(legacy.showInbox, false);
-    assert.equal(legacy.dockMode, "multi-row");
-    assert.deepEqual(legacy.canopy, DEFAULT_CANOPY_SETTINGS);
+    // A missing or non-object value normalizes to the defaults
+    assert.deepEqual(normalizeCanopySettings(undefined), DEFAULT_CANOPY_SETTINGS);
+    assert.deepEqual(normalizeCanopySettings([]), DEFAULT_CANOPY_SETTINGS);
   });
 
   it("allows all 18 detectors on both bars, filters unknown IDs, deduplicates within each bar, preserves empty arrays, and validates enums", () => {
@@ -189,6 +176,7 @@ describe("Canopy settings schema, backwards-compatibility, pre-hydration safety,
   it("guards persisted canopy settings against pre-hydration frame-1 writes and deduplicates herdr-works.arbor.canopy publication", async () => {
     const dir = `/fake/herdr-home/${ARBOR_DATA_SUBDIR}`;
     const setPath = `${dir}/settings.json`;
+    const canopyPath = `${dir}/canopy.json`;
     const customSettings = {
       showInbox: true,
       showDormantWorkspaces: true,
@@ -242,28 +230,23 @@ describe("Canopy settings schema, backwards-compatibility, pre-hydration safety,
       machines: [{ name: null, layout: "ready" }],
     };
 
-    // Frame-1 sync BEFORE loadPersistence() resolves must NOT queue a write to settings.json
+    // Frame-1 sync BEFORE hydration exposes defaults and publishes / writes no Canopy settings
     controller.sync(startupSnap);
     controller.sync(startupSnap);
+    assert.deepEqual(controller.canopy.get(), DEFAULT_CANOPY_SETTINGS);
+    assert.equal(setSharedCalls.filter((c) => c.key === SHARED_KEYS.CANOPY).length, 0);
     assert.equal(
       fake.writes.filter((w) => w.path === setPath).length,
       0,
       "pre-hydration sync must not write settings.json",
     );
 
-    // Flush before hydration must still NOT clobber settings.json on disk
-    await controller.flushPersistence();
-    assert.equal(
-      fake.writes.filter((w) => w.path === setPath).length,
-      0,
-      "flush before loadPersistence must not write settings.json",
-    );
-    assert.deepEqual(JSON.parse(fake.files.get(setPath)).canopy, customSettings.canopy);
-
-    // Hydrate from disk -> loads custom canopy settings and publishes herdr-works.arbor.canopy
-    await controller.loadPersistence();
-    assert.deepEqual(controller.registry.getSettings().canopy, customSettings.canopy);
+    // Hydrate from disk -> the Canopy Store seeds canopy.json from the legacy field and publishes it
+    await Promise.all([controller.loadPersistence(), controller.canopy.hydrate()]);
+    assert.deepEqual(controller.canopy.get(), customSettings.canopy);
     assert.deepEqual(sharedMap.get(SHARED_KEYS.CANOPY), customSettings.canopy);
+    assert.deepEqual(JSON.parse(fake.files.get(canopyPath)), customSettings.canopy);
+    assert.equal(fake.writes.filter((w) => w.path === setPath).length, 0);
 
     const canopyPublishesAfterLoad = setSharedCalls.filter((c) => c.key === SHARED_KEYS.CANOPY).length;
     assert.equal(canopyPublishesAfterLoad >= 1, true);
@@ -278,12 +261,12 @@ describe("Canopy settings schema, backwards-compatibility, pre-hydration safety,
       "unchanged canopy config must not trigger redundant setShared(herdr-works.arbor.canopy)",
     );
 
-    // Partial nested canopy update merges cleanly and publishes exactly once
-    controller.registry.updateSettings({
-      canopy: {
-        system: { dockBadge: true },
-      },
-    });
+    // The composer (arbor-status's own store copy, in the same window) makes a partial nested
+    // edit: it merges cleanly, publishes exactly once, and the sidebar reads it.
+    const composerStore = createCanopyStore(host, { root: {} });
+    await composerStore.hydrate();
+    composerStore.setSystem({ dockBadge: true });
+    assert.equal(controller.canopy.get().system.dockBadge, true);
     assert.equal(
       setSharedCalls.filter((c) => c.key === SHARED_KEYS.CANOPY).length,
       canopyPublishesAfterLoad + 1,
@@ -292,20 +275,18 @@ describe("Canopy settings schema, backwards-compatibility, pre-hydration safety,
     assert.equal(sharedMap.get(SHARED_KEYS.CANOPY).paneHeader.position, "bottom");
 
     // Re-applying identical canopy value produces zero extra publishes
-    controller.registry.updateSettings({
-      canopy: {
-        system: { dockBadge: true },
-      },
-    });
+    composerStore.setSystem({ dockBadge: true });
     assert.equal(
       setSharedCalls.filter((c) => c.key === SHARED_KEYS.CANOPY).length,
       canopyPublishesAfterLoad + 1,
     );
 
-    await controller.flushPersistence();
-    const persisted = JSON.parse(fake.files.get(setPath));
-    assert.equal(persisted.canopy.system.dockBadge, true);
-    assert.equal(persisted.canopy.paneHeader.position, "bottom");
+    await Promise.all([controller.flushPersistence(), composerStore.flush()]);
+    const persisted = JSON.parse(fake.files.get(canopyPath));
+    assert.equal(persisted.system.dockBadge, true);
+    assert.equal(persisted.paneHeader.position, "bottom");
+    // Arbor Settings' own save keeps the legacy field exactly as it was
+    assert.deepEqual(JSON.parse(fake.files.get(setPath)).canopy, customSettings.canopy);
   });
 
   it("replaces global.disk_net with independent global.disk & global.net and migrates legacy configs losslessly in-place", async () => {
@@ -423,8 +404,8 @@ describe("Canopy settings schema, backwards-compatibility, pre-hydration safety,
     });
     const { host, sharedMap } = makeCountingHost(fake);
     const controller = createArborController(host);
-    await controller.loadPersistence();
-    assert.deepEqual(controller.registry.getSettings().canopy.statusBar.left, [
+    await controller.canopy.hydrate();
+    assert.deepEqual(controller.canopy.get().statusBar.left, [
       "global.host",
       "global.cpu_ram",
       "global.disk",

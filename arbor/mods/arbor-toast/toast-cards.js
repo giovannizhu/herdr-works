@@ -149,6 +149,7 @@ export function renderWorkspaceEyebrow(
         .size(6)
         .rounded(ACCENT_SWATCH_RADIUS)
         .flex_none()
+        // NEUTRAL_ACCENT_KEY (Arbor Peek without the sidebar) resolves to the theme's muted ink.
         .bg(resolveAccentHex(vm.accentKey, t)),
     )
     .child(

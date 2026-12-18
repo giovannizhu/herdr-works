@@ -494,7 +494,7 @@ describe("Herdr 0.1.20 — child_terminals ('show' | 'folded'), explicit overrid
     assert.equal(findFirstSession(controller.project(freshSnap)).childTerminals.folded, true);
   });
 
-  it("prefers leadAgent.since before tab.changed_at when seeding lastMeaningfulTime and falls back cleanly when invalid", () => {
+  it("takes the Last State Change from agents().since and never falls back to client-local tab.changed_at (ADR 0018)", () => {
     const snap = makeSessionSnapshot({ agentSince: 12_345, tabChangedAt: 22_000, now: 50_000 });
     const tracker = new Map();
     const sessions = buildWorkspaceSessions({
@@ -505,7 +505,7 @@ describe("Herdr 0.1.20 — child_terminals ('show' | 'folded'), explicit overrid
       activityTracker: tracker,
       now: snap.now,
     });
-    assert.equal(sessions[0].lastMeaningfulTime, 12_345);
+    assert.equal(sessions[0].lastStateChangeAt, 12_345);
 
     const fallbackSnap = makeSessionSnapshot({ agentSince: null, tabChangedAt: 22_000, now: 50_000 });
     const fallbackSessions = buildWorkspaceSessions({
@@ -516,7 +516,8 @@ describe("Herdr 0.1.20 — child_terminals ('show' | 'folded'), explicit overrid
       activityTracker: new Map(),
       now: fallbackSnap.now,
     });
-    assert.equal(fallbackSessions[0].lastMeaningfulTime, 22_000);
+    assert.equal(fallbackSessions[0].lastStateChangeAt, null);
+    assert.equal(fallbackSessions[0].elapsedMs, null);
   });
 });
 

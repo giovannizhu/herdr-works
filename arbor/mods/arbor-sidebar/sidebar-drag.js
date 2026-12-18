@@ -40,7 +40,10 @@ export function initSidebarDrag(view, cx) {
   view.dragFocus = null;
   view.pinDropTarget = null;
   // Overlay copies (switcher, archive confirm) never drag and must not touch sidebar geometry.
-  view.dragRuntime = view.overlayMode ? null : createDragRuntime({ region: "sidebar", herdr });
+  // The runtime reads the pane header reveal through the sidebar's Canopy Store copy (ADR 0019).
+  view.dragRuntime = view.overlayMode
+    ? null
+    : createDragRuntime({ region: "sidebar", herdr, canopy: view.controller?.canopy ?? null });
   ensureSidebarDragRuntime(view, cx);
 }
 

@@ -1,0 +1,6 @@
+# Local output of scripts/release.sh
+dist/
+
+# Written into mod folders by `herdr-app check`; generated, not source
+mods/**/gpui-kit.d.ts
+mods/**/jsconfig.json

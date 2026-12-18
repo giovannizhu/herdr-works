@@ -18,7 +18,6 @@ export const ZH_TW_LOCALE = Object.freeze({
   // Arbor Settings dialog (General tab)
   "settings.title": "Arbor 設定",
   "settings.tab.general": "一般",
-  "settings.tab.bars": "狀態列與偵測器",
   "settings.tab.shortcuts": "快捷鍵",
   "settings.section.language": "語言",
   "settings.language.title": "顯示語言",
@@ -84,6 +83,7 @@ export const ZH_TW_LOCALE = Object.freeze({
   "canopy.system.windowTitle.shortTitle": "系統視窗標題",
   "canopy.system.windowTitle.detail":
     "在系統視窗標題中顯示使用中工作區、分支與待處理數量。",
+  "canopy.dialog.title": "狀態列與偵測器",
   "canopy.studio.subtitle": "將偵測器自由拖放到窗格列、底部列，或同時放在兩處。",
   "canopy.presets.label": "預設組合：",
   "canopy.preset.quiet": "極簡",
@@ -365,6 +365,7 @@ export const ZH_TW_LOCALE = Object.freeze({
 
   // Canopy Telemetry Rows (`core/telemetry-row.js`)
   "telemetry.fallback.shell": "終端機",
+  "telemetry.account.default": "預設",
   "telemetry.palette.commands": "命令",
   "telemetry.host.badge.loading": "連線中",
   "telemetry.host.badge.offline": "離線",
@@ -381,6 +382,7 @@ export const ZH_TW_LOCALE = Object.freeze({
   "status.agents.focusBlockedTooltip": "切換至待處理工作階段",
   "status.quota.tooltip": "帳號用量",
   "status.palette.tooltip": "開啟命令面板",
+  "status.customize.tooltip": "自訂狀態列",
 
   // Multi-Machine Summary Popup (`arbor-status/machine-summary-popup.js`)
   "machine.popup.title": "主機狀態",
@@ -563,6 +565,18 @@ export const ZH_TW_LOCALE = Object.freeze({
   "menu.session.restartUnresolved": "沒有可恢復的對話",
   "menu.session.restartTimeout": "agent 未結束",
   "menu.session.restartFailed": "重新啟動失敗",
+  "menu.session.restartWithAccount": "以指定帳戶重新啟動",
+  "accountRestart.note.missing": "{account} 已不存在。請選擇用於重新啟動的帳戶。",
+  "accountRestart.note.unavailable": "{account} 現在無法啟動。請選擇用於重新啟動的帳戶。",
+  "accountRestart.note.unknown": "無法確定此工作階段的帳戶。請選擇用於重新啟動的帳戶。",
+  "accountRestart.note.refused": "無法以 {account} 重新啟動：{reason}",
+  "accountRestart.reason.launcher": "這台機器上找不到 herdr-accounts。",
+  "accountRestart.reason.gateway": "其 Magpie 閘道無法連線。",
+  "accountRestart.reason.magpieSetup": "其 Magpie 設定不完整。",
+  "accountRestart.reason.apiKey": "缺少其 API 金鑰。",
+  "accountRestart.reason.notFound": "此帳戶已不存在。",
+  "accountRestart.reason.customRunner": "此 agent 透過自訂指令啟動。",
+  "accountRestart.reason.unknown": "帳戶管理員無法檢查它。",
   "menu.session.pin": "釘選",
   "menu.session.unpin": "取消釘選",
   "menu.dock.closeTab": "關閉分頁",

@@ -19,7 +19,6 @@ export const DE_LOCALE = Object.freeze({
   // Arbor Settings dialog (General tab)
   "settings.title": "Arbor-Einstellungen",
   "settings.tab.general": "Allgemein",
-  "settings.tab.bars": "Leisten & Detektoren",
   "settings.tab.shortcuts": "Kurzbefehle",
   "settings.section.language": "SPRACHE",
   "settings.language.title": "Anzeigesprache",
@@ -86,6 +85,7 @@ export const DE_LOCALE = Object.freeze({
   "canopy.system.windowTitle.shortTitle": "OS-Fenstertitel",
   "canopy.system.windowTitle.detail":
     "Formatiert den Fenstertitel mit Arbeitsbereich, Branch und blockierter Anzahl.",
+  "canopy.dialog.title": "Leisten & Detektoren",
   "canopy.studio.subtitle": "Ziehe Detektoren frei auf die Pane-Leiste, die untere Leiste oder beide.",
   "canopy.presets.label": "Vorlagen:",
   "canopy.preset.quiet": "Minimal",
@@ -368,6 +368,7 @@ export const DE_LOCALE = Object.freeze({
 
   // Canopy Telemetry Rows (`core/telemetry-row.js`)
   "telemetry.fallback.shell": "Shell",
+  "telemetry.account.default": "Standard",
   "telemetry.palette.commands": "Befehle",
   "telemetry.host.badge.loading": "lädt",
   "telemetry.host.badge.offline": "offline",
@@ -384,6 +385,7 @@ export const DE_LOCALE = Object.freeze({
   "status.agents.focusBlockedTooltip": "Blockierte Sitzung fokussieren",
   "status.quota.tooltip": "Kontonutzung",
   "status.palette.tooltip": "Befehlspalette öffnen",
+  "status.customize.tooltip": "Leisten anpassen",
 
   // Multi-Machine Summary Popup (`arbor-status/machine-summary-popup.js`)
   "machine.popup.title": "Rechner",
@@ -566,6 +568,18 @@ export const DE_LOCALE = Object.freeze({
   "menu.session.restartUnresolved": "Nichts fortzusetzen",
   "menu.session.restartTimeout": "Agent nicht beendet",
   "menu.session.restartFailed": "Neustart fehlgeschlagen",
+  "menu.session.restartWithAccount": "Mit Konto neu starten",
+  "accountRestart.note.missing": "{account} gibt es nicht mehr. Wähle ein Konto für den Neustart.",
+  "accountRestart.note.unavailable": "{account} kann gerade nicht starten. Wähle ein Konto für den Neustart.",
+  "accountRestart.note.unknown": "Das Konto dieser Sitzung ist unbekannt. Wähle ein Konto für den Neustart.",
+  "accountRestart.note.refused": "Neustart mit {account} nicht möglich: {reason}",
+  "accountRestart.reason.launcher": "herdr-accounts wurde auf diesem Rechner nicht gefunden.",
+  "accountRestart.reason.gateway": "sein Magpie-Gateway ist nicht erreichbar.",
+  "accountRestart.reason.magpieSetup": "seine Magpie-Einrichtung ist unvollständig.",
+  "accountRestart.reason.apiKey": "sein API-Schlüssel fehlt.",
+  "accountRestart.reason.notFound": "es existiert nicht mehr.",
+  "accountRestart.reason.customRunner": "dieser Agent startet über einen eigenen Befehl.",
+  "accountRestart.reason.unknown": "die Kontoverwaltung konnte es nicht prüfen.",
   "menu.session.pin": "Anheften",
   "menu.session.unpin": "Lösen",
   "menu.dock.closeTab": "Tab schließen",

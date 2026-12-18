@@ -41,6 +41,7 @@ const CATALOG_NAMESPACES = [
   "menu",
   "history",
   "archive",
+  "accountRestart",
 ];
 
 function walkJsFiles(dir) {

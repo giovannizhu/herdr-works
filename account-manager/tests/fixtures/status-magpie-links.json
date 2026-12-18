@@ -1,0 +1,198 @@
+{
+  "schemaVersion": 1,
+  "cliVersion": "0.1.0",
+  "platform": "linux",
+  "headless": true,
+  "harnesses": {
+    "claude": {
+      "id": "claude",
+      "displayName": "Claude Code",
+      "installed": true,
+      "binaryPath": "/home/dev/.local/bin/claude",
+      "defaultHome": "/home/dev/.claude",
+      "profilesRoot": "/home/dev/.claude-profiles",
+      "pointerPath": "/home/dev/.claude-profiles/selected",
+      "activeAccount": "magpie-alpha",
+      "activePointer": {
+        "state": "ok",
+        "value": "magpie-alpha",
+        "detail": ""
+      },
+      "capabilities": {
+        "quota": true,
+        "shellInit": true,
+        "shim": true,
+        "loginPty": true,
+        "liveSessions": true,
+        "magpieLinks": true,
+        "apiEndpoints": true
+      },
+      "routing": {
+        "mode": "explicit-only",
+        "healthy": true,
+        "shell": "bash",
+        "shellHookDetected": false,
+        "shellHookActive": false,
+        "shellProbed": false,
+        "claudeCommandType": "",
+        "shimInstalled": false,
+        "shimPath": "/home/dev/.claude-profiles/bin/claude",
+        "resolvedCommand": "/home/dev/.local/bin/claude",
+        "warningCode": null,
+        "warningDetail": null
+      },
+      "accounts": [
+        {
+          "id": "default",
+          "kind": "oauth-profile",
+          "label": "Default",
+          "isDefault": true,
+          "status": "needs_auth",
+          "configDir": "/home/dev/.claude",
+          "loggedIn": false,
+          "credentialSource": "",
+          "email": "",
+          "org": "",
+          "plan": "",
+          "identitySubtitle": "",
+          "syncState": "source",
+          "capabilities": {
+            "canSetDefault": true,
+            "canLaunchTab": true,
+            "canSignIn": true,
+            "canSync": false,
+            "canRemove": false,
+            "canProbeQuota": true
+          },
+          "liveSessions": [],
+          "lastLaunchedAt": ""
+        },
+        {
+          "id": "magpie-alpha",
+          "kind": "magpie-link",
+          "label": "alpha",
+          "isDefault": false,
+          "status": "ready",
+          "configDir": "/home/dev/.claude-profiles/magpie-alpha/home",
+          "loggedIn": false,
+          "credentialSource": "",
+          "email": "",
+          "org": "",
+          "plan": "",
+          "identitySubtitle": "",
+          "syncState": "out_of_sync",
+          "capabilities": {
+            "canSetDefault": true,
+            "canLaunchTab": false,
+            "canSignIn": false,
+            "canSync": true,
+            "canRemove": false,
+            "canProbeQuota": true
+          },
+          "liveSessions": [],
+          "lastLaunchedAt": "",
+          "magpie": {
+            "preset": "alpha",
+            "mapping": {
+              "main": "acme/model-a",
+              "opus": "acme/model-a",
+              "sonnet": "other/model-x[1m]",
+              "haiku": "acme/model-c",
+              "fable": "",
+              "subagent": "acme/model-b"
+            },
+            "effort": "high",
+            "tierEfforts": {
+              "opus": "max",
+              "sonnet": "low"
+            },
+            "hidden": false,
+            "overrides": {
+              "sonnet": "other/model-x[1m]"
+            }
+          }
+        },
+        {
+          "id": "magpie-beta",
+          "kind": "magpie-link",
+          "label": "beta",
+          "isDefault": false,
+          "status": "ready",
+          "configDir": "/home/dev/.claude-profiles/magpie-beta/home",
+          "loggedIn": false,
+          "credentialSource": "",
+          "email": "",
+          "org": "",
+          "plan": "",
+          "identitySubtitle": "",
+          "syncState": "out_of_sync",
+          "capabilities": {
+            "canSetDefault": true,
+            "canLaunchTab": false,
+            "canSignIn": false,
+            "canSync": true,
+            "canRemove": false,
+            "canProbeQuota": true
+          },
+          "liveSessions": [],
+          "lastLaunchedAt": "",
+          "magpie": {
+            "preset": "beta",
+            "mapping": {
+              "main": "other/model-x[1m]",
+              "opus": "",
+              "sonnet": "",
+              "haiku": "",
+              "fable": "",
+              "subagent": ""
+            },
+            "effort": "",
+            "tierEfforts": {},
+            "hidden": true,
+            "overrides": {}
+          }
+        },
+        {
+          "id": "work",
+          "kind": "oauth-profile",
+          "label": "work",
+          "isDefault": false,
+          "status": "needs_auth",
+          "configDir": "/home/dev/.claude-profiles/work/home",
+          "loggedIn": false,
+          "credentialSource": "",
+          "email": "",
+          "org": "",
+          "plan": "",
+          "identitySubtitle": "",
+          "syncState": "synced",
+          "capabilities": {
+            "canSetDefault": true,
+            "canLaunchTab": true,
+            "canSignIn": true,
+            "canSync": true,
+            "canRemove": true,
+            "canProbeQuota": true
+          },
+          "liveSessions": [],
+          "lastLaunchedAt": ""
+        }
+      ],
+      "magpie": {
+        "state": "available",
+        "detail": "",
+        "launchSettings": "ok",
+        "gateway": "unreachable",
+        "orphans": [
+          {
+            "id": "magpie-gamma",
+            "preset": "gamma",
+            "configDir": "/home/dev/.claude-profiles/magpie-gamma/home",
+            "liveSessions": []
+          }
+        ]
+      },
+      "suggestion": null
+    }
+  }
+}

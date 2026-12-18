@@ -1,5 +1,5 @@
-// Pure GPUI-free two-step inline Confirm Guard, mirrored byte-for-byte in `arbor-sidebar` and
-// `arbor-pane` (guarded by arbor/mirrors.json). It is the one owner of the whole two-step
+// Pure GPUI-free two-step inline Confirm Guard, mirrored byte-for-byte in `arbor-sidebar`,
+// `arbor-pane`, and `arbor-status` (guarded by arbor/mirrors.json). It is the one owner of the whole two-step
 // lifecycle every destructive Arbor click goes through (Session / Split Pane `×`, the pane
 // header `×`, Archived Workspace `Forget`, Canopy Reset Defaults):
 //   - whether a target is guarded at all (agent-close targets ask Agent Status; the others

@@ -209,7 +209,8 @@ describe("Confirm Guard is the only owner of guard rules and timers", () => {
   const CALL_SITES = [
     "arbor-sidebar/session-rows.js",
     "arbor-sidebar/settings-dialog.js",
-    "arbor-sidebar/settings-canopy.js",
+    "arbor-status/settings-canopy.js",
+    "arbor-status/composer-view.js",
     "arbor-sidebar/core/session-row.js",
     "arbor-pane/main.js",
   ];

@@ -3,6 +3,7 @@
 
 import {
   MACHINE_HOMES_SHARED_KEY,
+  NEUTRAL_ACCENT_KEY,
   accentIdentityHome,
   resolveRegistryEntryAccent,
   resolveWorkspaceAccentKey,
@@ -193,6 +194,15 @@ export function buildHostSnapshot(host = {}, options = {}) {
     ...(Number.isFinite(options.now) ? { now: options.now } : {}),
     ...(options.tailTextByKey !== undefined ? { tailTextByKey: options.tailTextByKey } : {}),
   };
+}
+
+/**
+ * True when the Arbor sidebar has published its context (registry or Focus Dock context).
+ * Standalone Arbor Peek runs without either and falls back to neutral defaults.
+ */
+function hasArborContext(snapshot) {
+  const isDoc = (v) => Boolean(v) && typeof v === "object";
+  return isDoc(snapshot?.registry) || isDoc(snapshot?.dockContext);
 }
 
 function textOrNull(value) {
@@ -397,10 +407,16 @@ export function resolveSessionTarget(snapshot = {}, request = {}, options = {}) 
       ctx.dockSession?.accentKey ||
       ctx.dockWorkspace?.accentKey ||
       fallbacks.accentKey ||
-      (workspaceFolder
-        ? resolveRegistryEntryAccent(regEntry ?? { folder: workspaceFolder }, regColors, identityHome)
-            .accentKey
-        : resolveWorkspaceAccentKey(workspaceKey, regEntry?.accentColor ?? null));
+      null;
+  }
+  // Without the Arbor sidebar (no registry, no dock context published) a Workspace Accent
+  // names nothing the user sees elsewhere: the card draws a neutral swatch instead.
+  if (!accentKey) {
+    if (!hasArborContext(snapshot)) accentKey = NEUTRAL_ACCENT_KEY;
+    else if (workspaceFolder) {
+      accentKey = resolveRegistryEntryAccent(regEntry ?? { folder: workspaceFolder }, regColors, identityHome)
+        .accentKey;
+    } else accentKey = resolveWorkspaceAccentKey(workspaceKey, regEntry?.accentColor ?? null);
   }
 
   const branch = textOrNull(
@@ -665,6 +681,8 @@ function buildPreviewMatchedSession(toastProps, tr) {
     spaceName: workspaceName,
     spaceId: spec.spaceId ?? null,
     tabId: spec.tabId ?? null,
+    // A collapsed standalone Peek carries NEUTRAL_ACCENT_KEY; only a spec without an accent (a
+    // settings preview) derives one from its Workspace name.
     accentKey: spec.accentKey || resolveWorkspaceAccentKey(workspaceKey, null),
     branch: spec.branch || null,
     machine,

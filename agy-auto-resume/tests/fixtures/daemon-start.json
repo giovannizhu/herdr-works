@@ -1,0 +1,1 @@
+{"ok":true,"command":"daemon start","version":"0.1.0","protocolVersion":1,"daemon":{"running":true,"pid":4107560,"version":"0.1.0","protocolVersion":1,"restartRequired":false,"service":"detached"},"service":{"backend":"detached","installed":false}}

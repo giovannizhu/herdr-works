@@ -8,7 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as paneDrag from "../mods/arbor-pane/core/pane-drag.js";
 import { createFakeCx } from "./support/drag-driver.js";
-import { API, WS_API, makeWorld } from "./support/drag-world.js";
+import { API, WS_API, makeLayout, makeWorld } from "./support/drag-world.js";
 
 const { DRAG_COMMIT_KEY, DRAG_SHARED_KEY, createDragRuntime, dragInternals } = paneDrag;
 const { DRAG_GEOMETRY_SYMBOL, PANE_GEOMETRY_KEY, SIDEBAR_GEOMETRY_KEY } = dragInternals;
@@ -68,6 +68,7 @@ describe("Drag Runtime — public interface", () => {
     assert.ok(Object.isFrozen(dragInternals));
     const runtime = createDragRuntime({ region: "pane", herdr: {}, root: {} });
     assert.deepEqual(Object.keys(runtime).sort(), [
+      "canDrag",
       "cancel",
       "consumeHandoff",
       "dispose",
@@ -224,16 +225,53 @@ describe("Drag Runtime — commit or handoff", () => {
     assert.deepEqual(world.runCalls, []);
   });
 
-  it("cancels a cross-region drop when arbor-dock (the Drop Executor) is not mounted", () => {
-    const world = makeWorld({ dock: false });
+  it("cancels a cross-region drop when arbor-dock (the Drop Executor) leaves the layout mid-drag", () => {
+    const world = makeWorld();
     const { paneB } = mountArbor(world);
     paneB.press({ position: { x: 900, y: 65 } }, { source: paneSource("pB", "tB") });
     paneB.move(left(140, 300));
+    world.setLayout(makeLayout({ dock: false }));
     const res = paneB.release({ position: { x: 140, y: 300 } });
     assert.deepEqual([res.outcome, res.reason, res.action], ["cancelled", "no-drop-executor", "detach-sidebar"]);
     assert.deepEqual(world.commits, []);
     assert.deepEqual(world.runCalls, []);
     assert.equal(world.shared.get(DRAG_SHARED_KEY), null);
+  });
+
+  it("leaves a pane header press a plain click when the layout does not show arbor-dock", () => {
+    // Standalone Canopy: nothing would execute a header drop, so Herdr's own pane grip moves panes.
+    const world = makeWorld({ dock: false, sidebar: false });
+    const { paneB } = mountArbor(world);
+    assert.equal(paneB.canDrag(), false);
+
+    paneB.press({ position: { x: 900, y: 65 } }, { source: paneSource("pB", "tB") });
+    assert.equal(paneB.move(left(140, 300)).phase, "pending");
+    assert.equal(paneB.isDragging(), false);
+    const res = paneB.release({ position: { x: 140, y: 300 } });
+    assert.notEqual(res.outcome, "handed-off");
+    assert.equal(res.gesture?.active, false);
+    assert.equal(world.shared.get(DRAG_SHARED_KEY) ?? null, null);
+
+    paneB.press({ position: { x: 900, y: 65 } }, { source: paneSource("pB", "tB") });
+    assert.equal(paneB.release({ position: { x: 900, y: 65 } }).outcome, "click");
+    assert.deepEqual(world.commits, []);
+    assert.deepEqual(world.runCalls, []);
+  });
+
+  it("starts a pane header drag only while the layout shows arbor-dock, with or without the sidebar", () => {
+    const cases = [
+      [{ dock: true, sidebar: false }, "started"],
+      [{ dock: true, sidebar: "hidden" }, "started"],
+      [{ dock: false, sidebar: true }, "pending"],
+      [{ dock: "hidden", sidebar: true }, "pending"],
+    ];
+    for (const [mounts, phase] of cases) {
+      const { paneB } = mountArbor(makeWorld(mounts));
+      assert.equal(paneB.canDrag(), phase === "started", JSON.stringify(mounts));
+      paneB.press({ position: { x: 900, y: 65 } }, { source: paneSource("pB", "tB") });
+      assert.equal(paneB.move(left(140, 300)).phase, phase, JSON.stringify(mounts));
+      paneB.cancel("test");
+    }
   });
 
   it("still runs an in-sidebar tear-off when arbor-dock is not mounted", async () => {
@@ -383,6 +421,38 @@ describe("Drag Runtime — drop() without a gesture", () => {
     assert.equal(res.outcome, "detach-recent");
     assert.equal(world.focused().pane, "pA");
     assert.deepEqual(world.commits, []);
+  });
+});
+
+describe("Drag Runtime — Canopy pane header reveal", () => {
+  const CANOPY_SHARED = "herdr-works.arbor.canopy";
+  const canopyReader = (reveal) => ({ get: () => ({ paneHeader: { position: "top", reveal } }) });
+
+  /** Drags a sidebar Session over pane pA's body; `sidebarExtra` is what the sidebar mod hands its runtime. */
+  function dragOverPane({ sharedReveal = null, sidebarExtra = {} } = {}) {
+    const world = makeWorld();
+    if (sharedReveal) world.shared.set(CANOPY_SHARED, { paneHeader: { position: "top", reveal: sharedReveal } });
+    const { paneA } = mountArbor(world);
+    const sidebar = createDragRuntime({ region: "sidebar", herdr: world.herdr, root: world.realm(), ...sidebarExtra });
+    sidebar.geometry({ bounds: { x: 0, y: 40, width: 272, height: 760 } });
+    sidebar.press(
+      { position: { x: 100, y: 200 } },
+      { item: { kind: "session", tabId: "tab-solo", paneId: "pS", terminal: "tS", spaceId: "sp-api", workspaceKey: WS_API, machine: null, folder: API, title: "Solo", paneCount: 1 } },
+    );
+    const { resolved } = sidebar.move(left(600, 400));
+    paneA.dispose();
+    return resolved;
+  }
+
+  it("reads the reveal through the Canopy Store copy its mod hands it, not the shared key", () => {
+    // The mod's store says the headers show: a stale shared value cannot switch to the fallback guide.
+    assert.equal(dragOverPane({ sharedReveal: "hidden", sidebarExtra: { canopy: canopyReader("always") } }).fallbackMode, false);
+    // The mod's store says they are hidden: the drop uses the fallback guide.
+    assert.equal(dragOverPane({ sharedReveal: "always", sidebarExtra: { canopy: canopyReader("hidden") } }).fallbackMode, true);
+  });
+
+  it("follows the layout alone in a mod without a Canopy Store (arbor-dock)", () => {
+    assert.equal(dragOverPane({ sharedReveal: "hidden" }).fallbackMode, false);
   });
 });
 

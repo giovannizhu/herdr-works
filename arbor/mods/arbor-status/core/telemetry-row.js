@@ -9,8 +9,12 @@ import { normalizeCanopySettings } from "./canopy-schema.js";
 import { telemetryGitPlaceKey } from "./telemetry-hub.js";
 import { AGENT_PROGRAM_KEYS, normalizeAgentKey } from "./agent-transcripts.js";
 import { DEFAULT_LOCALE, formatCount, t } from "./i18n.js";
+import { paneAccount } from "./account-bridge.js";
 
 export const NARROW_PANE_WIDTH_PX = 260;
+// Account Bridge badge after the program name: its widest label before truncating, in a
+// normal and a narrow pane header (CONTRIBUTING.md §4.3 geometry constant).
+export const ACCOUNT_BADGE_MAX_WIDTH = Object.freeze({ wide: 140, narrow: 72 });
 
 const STATUS_LABEL_KEYS = Object.freeze({
   blocked: "common.status.blocked",
@@ -280,6 +284,7 @@ function resolvePaneChip(chipId, ctx) {
     folderChipEnabled = false,
     now = Date.now(),
     locale = DEFAULT_LOCALE,
+    accountState = null,
   } = ctx;
   if (!pane) return null;
 
@@ -310,11 +315,21 @@ function resolvePaneChip(chipId, ctx) {
           programTint: iconInfo.tint,
           programName: programName || text,
           detail: detail || null,
+          account: null,
           text,
           truncate: true,
           shrinkPriority: 2,
         };
       }
+
+      // Account Bridge: the Account this agent session runs under, when an account manager says.
+      const account = paneAccount(accountState, {
+        machine,
+        harnessId: programKey || null,
+        pids: [terminal?.foreground?.pid, terminal?.pid],
+        defaultLabel: t(locale, "telemetry.account.default"),
+        ownerId: agentMetrics?.accountId ?? null,
+      });
 
       const detail = cleanIdentityDetail(rawName || rawTitle, programName);
       const text = programName && detail
@@ -329,6 +344,7 @@ function resolvePaneChip(chipId, ctx) {
         programTint: iconInfo.tint,
         programName: programName || text,
         detail: detail || null,
+        account,
         text,
         truncate: true,
         shrinkPriority: 2,
@@ -529,6 +545,7 @@ export function projectPaneHeaderRow({
   widthPx = 0,
   now = Date.now(),
   locale = DEFAULT_LOCALE,
+  accountState = null,
 } = {}) {
   const cfg = normalizeCanopySettings(canopy).paneHeader;
   const allConfigured = new Set([...cfg.left, ...cfg.right]);
@@ -549,6 +566,7 @@ export function projectPaneHeaderRow({
     peekFeedStatus,
     now,
     locale,
+    accountState,
   };
   const globalCtx = {
     activeSpace: effectiveSpace,

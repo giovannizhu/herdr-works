@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "fetchedAt": 1733800000000,
+  "harnesses": {
+    "claude": {
+      "accounts": [
+        {
+          "id": "acc-unsigned",
+          "source": "anthropic-oauth",
+          "status": "unavailable",
+          "plan": "",
+          "windows": [],
+          "retryAfterMs": null,
+          "errorCode": "not_signed_in"
+        }
+      ],
+      "suggestion": {
+        "fromAccount": "default",
+        "toAccount": "acc-low",
+        "toUsedPct": 24,
+        "window": {
+          "id": "5h",
+          "label": "5h",
+          "usedPct": 91,
+          "resetsAt": 1893474000000
+        }
+      }
+    }
+  }
+}

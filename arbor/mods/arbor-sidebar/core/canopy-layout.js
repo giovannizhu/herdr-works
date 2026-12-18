@@ -1,15 +1,29 @@
-// Pure GPUI-free Canopy layout mutator.
+// Pure GPUI-free Canopy layout mutator, mirrored with the Canopy Store (ADR 0019).
 // Plans diff-guarded `layout.set` mutations for `pane.header` (honoring Herdr's valid
 // `position: "top" | "bottom"` and `reveal: "always" | "hover"` schema, omitting `pane.header`
 // when Hidden and restoring `{ content: { mod: "arbor-pane" }, height: 30, ... }` when re-enabled)
 // and deduplicated `layout.show` / `layout.hide` mutations for node `id: "status"`.
+// Owned-node guard: a standalone install edits layouts Arbor did not author, so the planner only
+// touches a pane header that is absent or mounts `arbor-pane`, the root `movable` flag while
+// Canopy owns that header and the layout mounts `arbor-dock` (Arbor's layout), and the `status`
+// node only when it mounts `arbor-status`. There, root `movable` follows the pane-drag rule in
+// `layout-mounts.js`: `false` exactly while the header shows and drags panes. Without
+// `arbor-dock`, `movable` stays as the user set it.
 
 import { normalizeCanopySettings } from "./canopy-schema.js";
+import {
+  ARBOR_DOCK_MOD,
+  ARBOR_PANE_MOD,
+  ARBOR_STATUS_MOD,
+  headerDragsPanes,
+  mountsMod,
+} from "./layout-mounts.js";
 
-export const DEFAULT_ARBOR_PANE_HEADER_MOD = "arbor-pane";
+export const DEFAULT_ARBOR_PANE_HEADER_MOD = ARBOR_PANE_MOD;
 export const DEFAULT_ARBOR_PANE_HEADER_HEIGHT = 30;
 export const DEFAULT_ARBOR_PANE_PROGRAM_BACKGROUND = true;
 export const STATUS_BAR_NODE_ID = "status";
+export const STATUS_BAR_MOD = ARBOR_STATUS_MOD;
 
 function cloneJson(value) {
   return JSON.parse(JSON.stringify(value));
@@ -63,14 +77,21 @@ export function planCanopyLayoutMutations(currentLayout, canopySettings) {
     return nextLayout;
   };
 
-  const desiredMovable = canopy.paneHeader.reveal === "hidden";
-  if (currentLayout.movable !== desiredMovable) {
-    ensureNextLayout().movable = desiredMovable;
+  const paneNode = findTabPaneNode(currentLayout);
+  const curHeader = paneNode?.content?.pane ? paneNode.content.pane.header ?? null : null;
+  // Canopy owns the tab block's header slot while it is empty or mounts `arbor-pane`.
+  const ownsHeader =
+    Boolean(paneNode?.content?.pane) &&
+    (curHeader === null || curHeader?.content?.mod === DEFAULT_ARBOR_PANE_HEADER_MOD);
+
+  if (ownsHeader && mountsMod(currentLayout, ARBOR_DOCK_MOD)) {
+    // Arbor: the header's own drag replaces Herdr's grip while the header shows and drags panes.
+    const headerDrags = canopy.paneHeader.reveal !== "hidden" && headerDragsPanes(currentLayout);
+    const desiredMovable = !headerDrags;
+    if (currentLayout.movable !== desiredMovable) ensureNextLayout().movable = desiredMovable;
   }
 
-  const paneNode = findTabPaneNode(currentLayout);
-  if (paneNode?.content?.pane) {
-    const curHeader = paneNode.content.pane.header ?? null;
+  if (ownsHeader) {
     if (canopy.paneHeader.reveal === "hidden") {
       if (curHeader !== null) {
         const nextPaneNode = findTabPaneNode(ensureNextLayout());
@@ -83,9 +104,6 @@ export function planCanopyLayoutMutations(currentLayout, canopySettings) {
         curHeader?.content && typeof curHeader.content === "object"
           ? { ...curHeader.content }
           : { mod: DEFAULT_ARBOR_PANE_HEADER_MOD };
-      if (!desiredContent.mod) {
-        desiredContent.mod = DEFAULT_ARBOR_PANE_HEADER_MOD;
-      }
       const desiredHeight =
         Number.isFinite(curHeader?.height) && curHeader.height > 0
           ? curHeader.height
@@ -127,7 +145,7 @@ export function planCanopyLayoutMutations(currentLayout, canopySettings) {
 
   // 2. Status Bar (`layout.show` / `layout.hide`, strictly deduplicated)
   const statusNode = findStatusNode(currentLayout);
-  if (statusNode) {
+  if (statusNode?.content?.mod === STATUS_BAR_MOD) {
     const currentlyVisible = !Boolean(statusNode.hidden);
     const desiredVisible = Boolean(canopy.statusBar.visible);
     if (desiredVisible && !currentlyVisible) {
@@ -137,14 +155,5 @@ export function planCanopyLayoutMutations(currentLayout, canopySettings) {
     }
   }
 
-  return commands;
-}
-
-export function applyCanopyLayout(host, canopySettings, currentLayout = null) {
-  const layout = currentLayout ?? host?.layout?.() ?? null;
-  const commands = planCanopyLayoutMutations(layout, canopySettings);
-  for (const { cmd, args } of commands) {
-    host?.run?.(cmd, args);
-  }
   return commands;
 }

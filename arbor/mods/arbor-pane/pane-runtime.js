@@ -100,6 +100,7 @@ export function createPaneLaunchHost() {
     home: () => herdr.home?.() ?? "",
     window: () => herdr.window?.() ?? null,
     settings: () => herdr.settings?.() ?? {},
+    layout: () => herdr.layout?.() ?? null,
     shared: (key) => herdr.shared?.(key),
     setShared: (key, val) => herdr.setShared?.(key, val),
     run: (cmd, args) => herdr.run?.(cmd, args),

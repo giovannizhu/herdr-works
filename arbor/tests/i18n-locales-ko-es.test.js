@@ -66,7 +66,6 @@ describe("Arbor ko & es built-in locale catalog parity and hygiene", () => {
       }
 
       assert.ok(catalog["settings.title"].includes("Arbor"));
-      assert.ok(catalog["settings.tab.bars"].trim().length > 0);
       assert.ok(catalog["settings.tab.shortcuts"].trim().length > 0);
       assert.ok(catalog["canopy.footer.reset"].trim().length > 0);
       assert.ok(catalog["canopy.system.dockBadge.detail"].includes("Herdr"));

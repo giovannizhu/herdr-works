@@ -1,0 +1,38 @@
+{
+  "place": "none",
+  "size": 320,
+  "title": "Agy Auto Resume",
+  "overlay": {
+    "kind": "dialog",
+    "width": 480,
+    "height": 540
+  },
+  "palette": [
+    {
+      "title": "Agy Auto Resume",
+      "command": "mod.open",
+      "args": { "name": "agy-auto-resume" },
+      "words": "auto resume quota rate limit agy antigravity daemon queue"
+    },
+    {
+      "title": "Agy Auto Resume: Open as Tab",
+      "command": "tab.new",
+      "args": { "mod": "agy-auto-resume" },
+      "words": "auto resume quota rate limit agy antigravity tab panel"
+    }
+  ],
+  "arborSettings": {
+    "id": "agy-auto-resume",
+    "title": "Auto Resume",
+    "order": 50,
+    "titles": {
+      "zh-CN": "自动恢复",
+      "zh-TW": "自動恢復",
+      "ja": "自動再開",
+      "ko": "자동 재개",
+      "es": "Reanudación",
+      "fr": "Reprise auto",
+      "de": "Fortsetzen"
+    }
+  }
+}

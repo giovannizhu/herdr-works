@@ -417,7 +417,7 @@ describe("Sidebar controller wiring, cross-mod round-trip & inline status projec
 
     const dialogSrc = fs.readFileSync(path.join(sidebarDir, "settings-dialog.js"), "utf8");
     const notifSrc = fs.readFileSync(path.join(sidebarDir, "settings-notifications.js"), "utf8");
-    const canopySrc = fs.readFileSync(path.join(sidebarDir, "settings-canopy.js"), "utf8");
+    const canopySrc = fs.readFileSync(path.join(arborDir, "mods", "arbor-status", "settings-canopy.js"), "utf8");
     const toastMainSrc = fs.readFileSync(path.join(toastDir, "main.js"), "utf8");
 
     assert.ok(dialogSrc.split("\n").length <= 800, "settings-dialog.js must stay <= 800 lines");

@@ -104,7 +104,6 @@ describe("Arbor built-in French (fr) and German (de) locale catalogs", () => {
 
       // Proper nouns stay untouched
       assert.match(catalog["settings.title"], /\bArbor\b/);
-      assert.ok(catalog["settings.tab.bars"].trim().length > 0);
       assert.ok(catalog["settings.tab.shortcuts"].trim().length > 0);
       assert.ok(catalog["canopy.footer.reset"].trim().length > 0);
       assert.match(catalog["canopy.system.dockBadge.detail"], /\bHerdr\b/);

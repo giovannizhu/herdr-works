@@ -30,7 +30,7 @@ import {
   buildZoneChecklist,
   getChipMeta,
   getEligibleChipsForBar,
-} from "../mods/arbor-sidebar/core/canopy-composer.js";
+} from "../mods/arbor-status/core/canopy-composer.js";
 import { createArborController } from "../mods/arbor-sidebar/core/controller.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -92,8 +92,6 @@ describe("Arbor i18n translator & locale normalization contract", () => {
     assert.equal(t("zh-CN", "settings.title"), "Arbor 设置");
     assert.equal(t("en", "settings.tab.general"), "General");
     assert.equal(t("zh-CN", "settings.tab.general"), "常规");
-    assert.equal(t("en", "settings.tab.bars"), "Bars & Detectors");
-    assert.equal(t("zh-CN", "settings.tab.bars"), "状态栏与探测器");
     assert.equal(t("en", "settings.tab.shortcuts"), "Shortcuts");
     assert.equal(t("zh-CN", "settings.tab.shortcuts"), "快捷键");
 
@@ -400,14 +398,16 @@ describe("Canopy composer localization (en / zh-CN)", () => {
 describe("Arbor Settings view localization & static translation key-reference contract", () => {
   it("verifies every translation key referenced in Settings views and core i18n/composer modules exists in en", () => {
     const sidebarDir = path.join(arborDir, "mods", "arbor-sidebar");
+    const statusDir = path.join(arborDir, "mods", "arbor-status");
     const filesToScan = [
       path.join(sidebarDir, "settings-dialog.js"),
-      path.join(sidebarDir, "settings-canopy.js"),
       path.join(sidebarDir, "settings-shortcuts.js"),
       path.join(sidebarDir, "settings-notifications.js"),
-      path.join(sidebarDir, "core", "canopy-composer.js"),
       path.join(sidebarDir, "core", "notifications-status.js"),
       path.join(sidebarDir, "core", "i18n.js"),
+      path.join(statusDir, "settings-canopy.js"),
+      path.join(statusDir, "composer-view.js"),
+      path.join(statusDir, "core", "canopy-composer.js"),
     ];
     const enKeys = new Set(Object.keys(LOCALE_CATALOGS.en));
     const missing = [];
@@ -445,7 +445,7 @@ describe("Arbor Settings view localization & static translation key-reference co
   it("localizes settings-dialog.js and settings-canopy.js with top General Language Select dropdown and <= 800 line caps", () => {
     const sidebarDir = path.join(arborDir, "mods", "arbor-sidebar");
     const dialogSrc = fs.readFileSync(path.join(sidebarDir, "settings-dialog.js"), "utf8");
-    const canopySrc = fs.readFileSync(path.join(sidebarDir, "settings-canopy.js"), "utf8");
+    const canopySrc = fs.readFileSync(path.join(arborDir, "mods", "arbor-status", "settings-canopy.js"), "utf8");
     const notifSrc = fs.readFileSync(path.join(sidebarDir, "settings-notifications.js"), "utf8");
 
     assert.equal(dialogSrc.split("\n").length <= 800, true, "settings-dialog.js must stay <= 800 lines");
@@ -467,7 +467,6 @@ describe("Arbor Settings view localization & static translation key-reference co
     assert.match(dialogSrc, /check\.svg/);
     assert.match(dialogSrc, /updateSettings\(\{\s*locale:/);
     assert.match(dialogSrc, /settings\.tab\.general/);
-    assert.match(dialogSrc, /settings\.tab\.bars/);
     assert.match(dialogSrc, /settings\.tab\.shortcuts/);
     assert.ok(
       dialogSrc.indexOf("settings.section.language") > 0 &&

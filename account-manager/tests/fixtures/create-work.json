@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "harness": "claude",
+  "account": "work",
+  "configDir": "/Users/dev/.claude-profiles/work/home",
+  "sync": {
+    "account": "work",
+    "linked": [
+      "CLAUDE.md",
+      "projects",
+      "skills"
+    ],
+    "unshared": [
+      "mystery-dir"
+    ],
+    "overwritten": [],
+    "deferred": ""
+  }
+}

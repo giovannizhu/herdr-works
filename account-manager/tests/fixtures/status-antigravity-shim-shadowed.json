@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 1,
+  "cliVersion": "0.1.0",
+  "platform": "macos",
+  "headless": false,
+  "harnesses": {
+    "antigravity": {
+      "id": "antigravity",
+      "displayName": "Antigravity",
+      "installed": true,
+      "binaryPath": "/Users/dev/.local/bin/agy",
+      "defaultHome": "/Users/dev/.gemini/antigravity-cli",
+      "profilesRoot": "/Users/dev/.gemini/agy-profiles",
+      "pointerPath": "/Users/dev/.gemini/agy-profiles/selected",
+      "activeAccount": "default",
+      "activePointer": {
+        "state": "ok",
+        "value": "default",
+        "detail": ""
+      },
+      "capabilities": {
+        "quota": true,
+        "shellInit": true,
+        "shim": true,
+        "loginPty": true,
+        "liveSessions": true,
+        "magpieLinks": false,
+        "apiEndpoints": false
+      },
+      "routing": {
+        "mode": "shim",
+        "healthy": false,
+        "shell": "bash",
+        "shellHookDetected": false,
+        "shellHookActive": false,
+        "shellProbed": false,
+        "claudeCommandType": "",
+        "shimInstalled": true,
+        "shimPath": "/Users/dev/.gemini/agy-profiles/bin/agy",
+        "resolvedCommand": "/Users/dev/.local/bin/agy",
+        "warningCode": "shim_shadowed",
+        "warningDetail": "PATH shim /Users/dev/.gemini/agy-profiles/bin/agy is shadowed by /Users/dev/.local/bin/agy (prepend /Users/dev/.gemini/agy-profiles/bin to PATH or switch to shell-init)"
+      },
+      "accounts": [
+        {
+          "id": "default",
+          "kind": "oauth-profile",
+          "label": "Default",
+          "isDefault": true,
+          "status": "ready",
+          "configDir": "/Users/dev/.gemini/antigravity-cli",
+          "loggedIn": true,
+          "credentialSource": "file",
+          "email": "agy-primary@example.com",
+          "org": "",
+          "plan": "",
+          "identitySubtitle": "agy-primary@example.com",
+          "syncState": "source",
+          "capabilities": {
+            "canSetDefault": true,
+            "canLaunchTab": true,
+            "canSignIn": true,
+            "canSync": false,
+            "canRemove": false,
+            "canProbeQuota": true
+          },
+          "liveSessions": [],
+          "lastLaunchedAt": "",
+          "duplicateOf": [
+            "dup"
+          ]
+        },
+        {
+          "id": "acc2",
+          "kind": "oauth-profile",
+          "label": "acc2",
+          "isDefault": false,
+          "status": "ready",
+          "configDir": "/Users/dev/.gemini/agy-profiles/acc2",
+          "loggedIn": true,
+          "credentialSource": "file",
+          "email": "agy-backup@example.com",
+          "org": "",
+          "plan": "",
+          "identitySubtitle": "agy-backup@example.com",
+          "syncState": "synced",
+          "capabilities": {
+            "canSetDefault": true,
+            "canLaunchTab": true,
+            "canSignIn": true,
+            "canSync": true,
+            "canRemove": true,
+            "canProbeQuota": true
+          },
+          "liveSessions": [],
+          "lastLaunchedAt": ""
+        },
+        {
+          "id": "dup",
+          "kind": "oauth-profile",
+          "label": "dup",
+          "isDefault": false,
+          "status": "ready",
+          "configDir": "/Users/dev/.gemini/agy-profiles/dup",
+          "loggedIn": true,
+          "credentialSource": "file",
+          "email": "agy-primary@example.com",
+          "org": "",
+          "plan": "",
+          "identitySubtitle": "agy-primary@example.com",
+          "syncState": "synced",
+          "capabilities": {
+            "canSetDefault": true,
+            "canLaunchTab": true,
+            "canSignIn": true,
+            "canSync": true,
+            "canRemove": true,
+            "canProbeQuota": true
+          },
+          "liveSessions": [],
+          "lastLaunchedAt": "",
+          "duplicateOf": [
+            "default"
+          ]
+        }
+      ],
+      "compatibility": {
+        "compatible": true
+      },
+      "suggestion": {
+        "fromAccount": "default",
+        "toAccount": "acc2",
+        "toUsedPct": 15,
+        "window": {
+          "id": "gemini-5h",
+          "label": "5h",
+          "usedPct": 95,
+          "resetsAt": 1893474000000,
+          "group": "Gemini Models"
+        }
+      }
+    }
+  }
+}

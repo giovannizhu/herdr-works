@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "account": "magpie-alpha",
+  "preset": "alpha",
+  "hidden": false,
+  "overrides": {
+    "sonnet": "other/model-x[1m]"
+  }
+}

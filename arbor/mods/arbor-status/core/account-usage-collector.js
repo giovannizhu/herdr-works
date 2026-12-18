@@ -8,8 +8,9 @@
 import { agentTranscriptAdapter } from "./agent-transcripts.js";
 import { isNativeWindows, parseTimestampMs } from "./platform-time.js";
 import { chipIdsFedBy, isAnyChipPlaced, normalizeCanopySettings } from "./canopy-schema.js";
+import { sharedDefaultUsage } from "./account-bridge.js";
 
-export const ACCOUNT_USAGE_PROBE_VERSION = 6;
+export const ACCOUNT_USAGE_PROBE_VERSION = 7;
 export const ACCOUNT_USAGE_POLL_MS = 240_000;
 export const ACCOUNT_USAGE_BACKOFF_MS = 600_000;
 export const ACCOUNT_USAGE_EXEC_TIMEOUT_MS = 8_000;
@@ -757,6 +758,20 @@ export function createAccountUsageProbe() {
   }
 
   async function probeClaude(ports, machine, pState, nowMs, force) {
+    // A fresh Default Account reading from the Account Bridge spares a second probe of the same
+    // credentials; Refresh (force) always probes.
+    if (!force && typeof ports?.readAccountState === "function") {
+      let shared = null;
+      try {
+        shared = sharedDefaultUsage(ports.readAccountState(), { machine, harnessId: "claude", now: nowMs });
+      } catch {
+        shared = null;
+      }
+      if (shared) {
+        pState.lastResult = shared;
+        return shared;
+      }
+    }
     if (!force && pState.backoffUntil > nowMs) {
       return pState.lastGood ?? pState.lastResult ?? makeErrorProvider("claude", "rate_limited", nowMs);
     }

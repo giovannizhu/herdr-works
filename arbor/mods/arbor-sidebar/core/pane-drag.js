@@ -7,6 +7,7 @@
 
 import { DEFAULT_LOCALE, normalizeLocale, readSharedLocale, t } from "./i18n.js";
 import { buildPeekOverlaySpec } from "./peek-spec.js";
+import { DROP_EXECUTOR_MOD, SIDEBAR_EXECUTOR_MOD, headerDragsPanes, showsMod } from "./layout-mounts.js";
 import { hasTodoEntry } from "./todo-membership.js";
 import { readViewportSize } from "./viewport.js";
 
@@ -22,7 +23,6 @@ const ZONE_GUIDE_INSET_PX = 6;
 const ZONE_GUIDE_GAP_PX = 4;
 
 const DOCK_CONTEXT_KEY = "herdr-works.arbor.dockContext";
-const CANOPY_KEY = "herdr-works.arbor.canopy";
 const REGISTRY_SHARED_KEY = "herdr-works.arbor.registry";
 const DEFAULT_POLL_MS = 25;
 const DEFAULT_PARK_TIMEOUT_MS = 1500;
@@ -1545,7 +1545,9 @@ function findPaneRectAtPoint(rects, point, paneGap = 8) {
 }
 
 function isCanopyHeaderHidden(host, layout) {
-  const canopy = host.shared?.(CANOPY_KEY);
+  // Canopy settings come from the mod's own Canopy Store copy (ADR 0019); a mod without one
+  // (arbor-dock) follows the layout, which the store keeps in line with them.
+  const canopy = host.canopy?.() ?? null;
   if (canopy?.paneHeader?.reveal === "hidden" || canopy?.paneHeader?.reveal === "never") {
     return true;
   }
@@ -2374,10 +2376,8 @@ function createDropEngine(host = {}, options = {}) {
 // ---------------------------------------------------------------------------------------------
 
 const DRAG_REGIONS = Object.freeze(["pane", "sidebar", "dock"]);
-// The mod that executes handed-off drops (the Drop Executor). Pane headers can unmount while a
-// drop runs (parking a terminal removes its header), so they never execute drops themselves.
-const DROP_EXECUTOR_MOD = "arbor-dock";
-const SIDEBAR_EXECUTOR_MOD = "arbor-sidebar";
+// `arbor-dock` executes handed-off drops (the Drop Executor, `layout-mounts.js`). Pane headers can
+// unmount while a drop runs (parking a terminal removes its header), so they never execute drops.
 // A handed-off commit older than this is dropped instead of executed (e.g. one persisted in
 // shared state across a restart, or written while the dock was briefly unmounted).
 const COMMIT_MAX_AGE_MS = 5000;
@@ -2391,20 +2391,6 @@ function scalePoint(position, zoom) {
   const y = Number(position.y);
   if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
   return { x: x / zoom, y: y / zoom };
-}
-
-function findVisibleModNode(node, modName) {
-  if (!node || typeof node !== "object" || node.hidden === true) return null;
-  if (node.content?.mod === modName) return node;
-  for (const key of ["children", "floating"]) {
-    const list = node[key];
-    if (!Array.isArray(list)) continue;
-    for (const child of list) {
-      const hit = findVisibleModNode(child, modName);
-      if (hit) return hit;
-    }
-  }
-  return null;
 }
 
 function dragTargetKey(resolved) {
@@ -2434,6 +2420,8 @@ function isCancelGestureEvent(event) {
  * - `root`: where the ambient `window` and the VM geometry registry live (default `globalThis`).
  * - `pins` (dock only): the dock's Pin Store. Pin drops apply `{ type: "pin", item, slot }` and a
  *   merge that consumes a Session tab applies `{ type: "reconcileMerge", sourceTabId, target }`.
+ * - `canopy` (arbor-sidebar, arbor-pane): the mod's Canopy Store copy, read through `get()` for
+ *   the pane header reveal; without one the runtime follows the layout.
  * - `geometryRegistry`, `locale`, `now`, `pollMs`, `parkTimeoutMs`, `keepTimeoutMs`,
  *   `focusTimeoutMs`: test seams; production omits them.
  *
@@ -2450,6 +2438,8 @@ export function createDragRuntime(options = {}) {
   const root = options.root ?? globalThis;
   const now = typeof options.now === "function" ? options.now : () => Date.now();
   const pins = region === "dock" && options.pins ? options.pins : null;
+  // The mod's Canopy Store copy, read-only here: `{ get() }` (arbor-sidebar, arbor-pane).
+  const canopyStore = options.canopy ?? null;
 
   let registry = options.geometryRegistry ?? null;
   let engine = null;
@@ -2473,6 +2463,7 @@ export function createDragRuntime(options = {}) {
     viewportSize: () => viewport,
     shared: (key) => port.shared?.(key),
     setShared: (key, value) => port.setShared?.(key, value),
+    canopy: () => canopyStore?.get?.() ?? null,
     openOverlay: (spec) => port.openOverlay?.(spec),
     run: (cmd, args) => port.run?.(cmd, args),
     pins,
@@ -2768,7 +2759,9 @@ export function createDragRuntime(options = {}) {
     const z = zoom();
     const startPos = scalePoint(event?.position, z);
     const sourceBounds = event?.bounds ? normalizeRect(event.bounds, z) : null;
-    const built = source ?? (item ? buildSidebarDragSource(item) : null);
+    // A pane header press stays a click unless the pane-drag rule gives the header the drag
+    // (the layout shows the Drop Executor); otherwise Herdr's own pane grip moves panes.
+    const built = region === "pane" && !canDrag() ? null : (source ?? (item ? buildSidebarDragSource(item) : null));
     // Dock-local drops (reorder, pin, promote) belong to the dock adapter, so a dock gesture only
     // carries a cross-region source the main area can take.
     const isEligible = region === "dock" ? isEligibleCentralDragSource : isEligibleDragSource;
@@ -2866,13 +2859,23 @@ export function createDragRuntime(options = {}) {
       .catch(() => ({ outcome: "aborted", reason: "error" }));
   }
 
+  /**
+   * Whether this region can start a cross-region drag: always for the sidebar and the dock; for a
+   * pane header only under the pane-drag rule (`headerDragsPanes`: the layout shows `arbor-dock`),
+   * the same rule the Canopy layout planner uses to give root `movable` to Herdr's grip.
+   */
+  function canDrag() {
+    if (region !== "pane") return true;
+    return headerDragsPanes(port.layout?.() ?? null);
+  }
+
   function isDropExecutorMounted(action = null) {
     if (SIDEBAR_TODO_ACTIONS.has(action)) {
       if (region === "sidebar") return true;
-      return Boolean(findVisibleModNode(port.layout?.() ?? null, SIDEBAR_EXECUTOR_MOD));
+      return showsMod(port.layout?.() ?? null, SIDEBAR_EXECUTOR_MOD);
     }
     if (region === "dock") return true;
-    return Boolean(findVisibleModNode(port.layout?.() ?? null, DROP_EXECUTOR_MOD));
+    return showsMod(port.layout?.() ?? null, DROP_EXECUTOR_MOD);
   }
 
   function handOff(source, resolved, preFocus) {
@@ -3117,6 +3120,7 @@ export function createDragRuntime(options = {}) {
     move,
     release,
     cancel,
+    canDrag,
     isDragging: () => Boolean(gesture?.active),
     getState,
     preview,

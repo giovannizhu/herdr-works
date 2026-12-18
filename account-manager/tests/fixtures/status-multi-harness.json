@@ -1,0 +1,202 @@
+{
+  "schemaVersion": 1,
+  "cliVersion": "0.1.0",
+  "platform": "macos",
+  "headless": false,
+  "harnesses": {
+    "antigravity": {
+      "id": "antigravity",
+      "displayName": "Antigravity",
+      "installed": true,
+      "binaryPath": "/Users/dev/.local/bin/agy",
+      "defaultHome": "/Users/dev/.gemini/antigravity-cli",
+      "profilesRoot": "/Users/dev/.gemini/agy-profiles",
+      "pointerPath": "/Users/dev/.gemini/agy-profiles/selected",
+      "activeAccount": "default",
+      "activePointer": {
+        "state": "ok",
+        "value": "default",
+        "detail": ""
+      },
+      "capabilities": {
+        "quota": true,
+        "shellInit": true,
+        "shim": true,
+        "loginPty": true,
+        "liveSessions": true,
+        "magpieLinks": false,
+        "apiEndpoints": false
+      },
+      "routing": {
+        "mode": "shell-init",
+        "healthy": true,
+        "shell": "bash",
+        "shellHookDetected": true,
+        "shellHookActive": false,
+        "shellProbed": true,
+        "claudeCommandType": "file",
+        "commandType": "file",
+        "shimInstalled": false,
+        "shimPath": "/Users/dev/.gemini/agy-profiles/bin/agy",
+        "resolvedCommand": "/Users/dev/.local/bin/agy",
+        "warningCode": null,
+        "warningDetail": null
+      },
+      "accounts": [
+        {
+          "id": "default",
+          "kind": "oauth-profile",
+          "label": "Default",
+          "isDefault": true,
+          "status": "ready",
+          "configDir": "/Users/dev/.gemini/antigravity-cli",
+          "loggedIn": true,
+          "credentialSource": "file",
+          "email": "agy-primary@example.com",
+          "org": "",
+          "plan": "",
+          "identitySubtitle": "agy-primary@example.com",
+          "syncState": "source",
+          "capabilities": {
+            "canSetDefault": true,
+            "canLaunchTab": true,
+            "canSignIn": true,
+            "canSync": false,
+            "canRemove": false,
+            "canProbeQuota": true
+          },
+          "liveSessions": [],
+          "lastLaunchedAt": ""
+        },
+        {
+          "id": "acc2",
+          "kind": "oauth-profile",
+          "label": "acc2",
+          "isDefault": false,
+          "status": "ready",
+          "configDir": "/Users/dev/.gemini/agy-profiles/acc2",
+          "loggedIn": true,
+          "credentialSource": "file",
+          "email": "agy-backup@example.com",
+          "org": "",
+          "plan": "",
+          "identitySubtitle": "agy-backup@example.com",
+          "syncState": "synced",
+          "capabilities": {
+            "canSetDefault": true,
+            "canLaunchTab": true,
+            "canSignIn": true,
+            "canSync": true,
+            "canRemove": true,
+            "canProbeQuota": true
+          },
+          "liveSessions": [],
+          "lastLaunchedAt": ""
+        },
+        {
+          "id": "work",
+          "kind": "oauth-profile",
+          "label": "work",
+          "isDefault": false,
+          "status": "needs_auth",
+          "configDir": "/Users/dev/.gemini/agy-profiles/work",
+          "loggedIn": false,
+          "credentialSource": "",
+          "email": "",
+          "org": "",
+          "plan": "",
+          "identitySubtitle": "",
+          "syncState": "synced",
+          "capabilities": {
+            "canSetDefault": true,
+            "canLaunchTab": true,
+            "canSignIn": true,
+            "canSync": true,
+            "canRemove": true,
+            "canProbeQuota": true
+          },
+          "liveSessions": [],
+          "lastLaunchedAt": ""
+        }
+      ],
+      "compatibility": {
+        "compatible": true
+      },
+      "suggestion": null
+    },
+    "claude": {
+      "id": "claude",
+      "displayName": "Claude Code",
+      "installed": true,
+      "binaryPath": "/Users/dev/.local/share/mise/installs/claude/latest/claude",
+      "defaultHome": "/Users/dev/.claude",
+      "profilesRoot": "/Users/dev/.claude-profiles",
+      "pointerPath": "/Users/dev/.claude-profiles/selected",
+      "activeAccount": "default",
+      "activePointer": {
+        "state": "ok",
+        "value": "default",
+        "detail": ""
+      },
+      "capabilities": {
+        "quota": true,
+        "shellInit": true,
+        "shim": true,
+        "loginPty": true,
+        "liveSessions": true,
+        "magpieLinks": false,
+        "apiEndpoints": true
+      },
+      "routing": {
+        "mode": "shell-init",
+        "healthy": true,
+        "shell": "bash",
+        "shellHookDetected": true,
+        "shellHookActive": false,
+        "shellProbed": true,
+        "claudeCommandType": "file",
+        "commandType": "file",
+        "shimInstalled": false,
+        "shimPath": "/Users/dev/.claude-profiles/bin/claude",
+        "resolvedCommand": "/Users/dev/.local/share/mise/installs/claude/latest/claude",
+        "warningCode": null,
+        "warningDetail": null
+      },
+      "accounts": [
+        {
+          "id": "default",
+          "kind": "oauth-profile",
+          "label": "Default",
+          "isDefault": true,
+          "status": "ready",
+          "configDir": "/Users/dev/.claude",
+          "loggedIn": true,
+          "credentialSource": "keychain",
+          "email": "primary@example.com",
+          "org": "Personal",
+          "plan": "Max 20x",
+          "identitySubtitle": "primary@example.com · Personal",
+          "syncState": "source",
+          "capabilities": {
+            "canSetDefault": true,
+            "canLaunchTab": true,
+            "canSignIn": true,
+            "canSync": false,
+            "canRemove": false,
+            "canProbeQuota": true
+          },
+          "liveSessions": [],
+          "lastLaunchedAt": ""
+        }
+      ],
+      "magpie": {
+        "state": "absent",
+        "detail": "",
+        "launchSettings": "missing",
+        "gateway": "unknown",
+        "orphans": []
+      },
+      "suggestion": null
+    }
+  }
+}

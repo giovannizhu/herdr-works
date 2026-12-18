@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "models": [
+    {
+      "model": "acme/model-a",
+      "name": "",
+      "group": "",
+      "efforts": []
+    }
+  ],
+  "source": "capabilities"
+}

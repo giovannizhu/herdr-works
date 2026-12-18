@@ -1215,4 +1215,67 @@ describe("Session Collector — Hub integration, event-driven discovery, remote 
 
     unsub();
   });
+  it("names the Account of a Claude session that has not written its transcript yet", async () => {
+    const hub = acquireTelemetryHub({});
+    let nowMs = 50_000;
+    let transcriptWritten = false;
+    const liveState = {
+      home: "/Users/alice",
+      platform: "macos",
+      visible: true,
+      canopy: DEFAULT_CANOPY_SETTINGS,
+      machines: [{ name: null, layout: "ready" }],
+      spaces: [
+        { id: "sp-1", active: true, machine: null, folder: "/Users/alice/app", tabs: [{ id: "tab-1", active: true }] },
+      ],
+      panes: [
+        { pane: "p1", terminal: "t1", tab: "tab-1", status: "idle", cwd: "/Users/alice/app", program: { key: "claude", name: "Claude Code", agent: true } },
+      ],
+      terminals: [
+        { address: "t1", turn: 0, status: "idle", pid: 4000, foreground: { pid: 4001, cwd: "/Users/alice/app", argv: ["claude"] } },
+      ],
+    };
+    const collector = attachProbes(hub, {
+      getRuntimeState: () => liveState,
+      now: () => nowMs,
+      async readTextFile() {
+        return null;
+      },
+      async exec(cmd, args) {
+        // The isolated Account's session registry names the process from the start.
+        if (cmd === "sh" && args[2] === "arbor-claude-locate" && args[3] === "4001") {
+          return {
+            code: 0,
+            stdout: "new-sess\n/Users/alice/.claude/projects/-Users-alice-app/new-sess.jsonl\nwork\n/Users/alice/.claude-profiles\n",
+            stderr: "",
+          };
+        }
+        // Claude writes the transcript only after the first prompt.
+        if (cmd === "tail" && args[2].includes("new-sess.jsonl") && transcriptWritten) {
+          return {
+            code: 0,
+            stdout: JSON.stringify({ type: "assistant", message: { id: "m1", model: "claude-opus-4-6", usage: { input_tokens: 1_000, output_tokens: 100 } } }),
+            stderr: "",
+          };
+        }
+        return { code: 1, stdout: "", stderr: "" };
+      },
+    }, SESSION_PROBES);
+    const unsub = hub.subscribe(() => {});
+    const scheduler = createFakeScheduler();
+
+    collector.reconcile(liveState, scheduler);
+    await collector.flush();
+    assert.equal(hub.getSnapshot().agents.t1?.accountId, "work", "Account known before any transcript");
+    assert.equal(hub.getSnapshot().agents.t1?.model ?? null, null);
+
+    // The session stays unbound, so the retry timer still binds its telemetry once written.
+    transcriptWritten = true;
+    nowMs += UNBOUND_RETRY_MS;
+    await scheduler.fire(UNBOUND_RETRY_MS);
+    await collector.flush();
+    assert.equal(hub.getSnapshot().agents.t1.model, "Opus 4.6");
+    assert.equal(hub.getSnapshot().agents.t1.accountId, "work");
+    unsub();
+  });
 });

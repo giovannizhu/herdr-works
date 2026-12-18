@@ -9,8 +9,9 @@
 import { div, image, svg } from "gpui-kit";
 import { ACCENT_SWATCH_RADIUS, resolveAccentHex } from "./core/accent.js";
 import { buildSwitcherOverlaySpec } from "./core/navigator-model.js";
+import { openSettingsOverlay } from "./core/settings-extensions.js";
 import { renderArchiveConfirmPopup } from "./archive-confirm-popup.js";
-import { renderSettingsDialog, resolveSettingsActiveTab } from "./settings-dialog.js";
+import { renderSettingsDialog } from "./settings-dialog.js";
 import { renderSessionMenu } from "./session-menu-view.js";
 import { renderSwitcherDialog } from "./switcher-dialog.js";
 import { renderQuickLaunchMenu, renderWorkspaceMenu } from "./workspace-menu-view.js";
@@ -103,20 +104,7 @@ export function openWorkspaceMenuOverlay(herdr, workspace, at = null) {
 }
 
 export function openArborSettingsOverlay(herdr, options = {}) {
-  if (!herdr?.openOverlay) return null;
-  const settingsTab = resolveSettingsActiveTab(options?.settingsTab);
-  return herdr.openOverlay({
-    mod: "arbor-sidebar",
-    kind: "dialog",
-    key: "arbor-settings",
-    width: 580,
-    height: 640,
-    props: {
-      overlayMode: "settings",
-      settingsTab,
-      ...(options?.languageMenuOpen ? { languageMenuOpen: true } : {}),
-    },
-  });
+  return openSettingsOverlay(herdr, options);
 }
 
 export function createSidebarHost(herdr, fs, onDirty) {
@@ -164,8 +152,19 @@ export function createSidebarHost(herdr, fs, onDirty) {
   };
 }
 
-export function startSidebarCommandLoop(herdr, cx, isClosed) {
+/**
+ * `discoverExtensions` lists the installed Settings Extensions, so the legacy `settings-canopy` /
+ * `settings-bars` commands open the Bars & Detectors extension tab directly (ADR 0019).
+ */
+export function startSidebarCommandLoop(herdr, cx, isClosed, { discoverExtensions = null } = {}) {
   if (typeof herdr?.nextCommand !== "function") return;
+  const openCanopyComposer = async () => {
+    let extensions = [];
+    try {
+      extensions = (await discoverExtensions?.()) ?? [];
+    } catch {}
+    if (!isClosed()) openArborSettingsOverlay(herdr, { settingsTab: "canopy", extensions });
+  };
   cx.spawn(async () => {
     while (!isClosed()) {
       let cmd = null;
@@ -177,7 +176,7 @@ export function startSidebarCommandLoop(herdr, cx, isClosed) {
       if (isClosed() || !cmd) break;
       const name = typeof cmd === "string" ? cmd : cmd?.command ?? cmd?.name ?? "";
       if (name === "settings") openArborSettingsOverlay(herdr, { settingsTab: "general" });
-      else if (name === "settings-canopy" || name === "settings-bars") openArborSettingsOverlay(herdr, { settingsTab: "canopy" });
+      else if (name === "settings-canopy" || name === "settings-bars") await openCanopyComposer();
       else if (name === "settings-shortcuts") openArborSettingsOverlay(herdr, { settingsTab: "shortcuts" });
       else if (name === "switcher" || name === "navigator") herdr.openOverlay(buildSwitcherOverlaySpec({ mode: name }));
     }
@@ -185,11 +184,24 @@ export function startSidebarCommandLoop(herdr, cx, isClosed) {
 }
 
 export function renderArborOverlay(opts) {
-  const { mode, overlayProps, overlayState, theme, controller, snapshot, readSnapshot, close, openArchiveConfirm } = opts;
+  const {
+    mode,
+    overlayProps,
+    overlayState,
+    theme,
+    controller,
+    snapshot,
+    readSnapshot,
+    close,
+    openArchiveConfirm,
+    openSettingsTab,
+  } = opts;
   if (mode === "quick-launch") return renderQuickLaunchMenu({ overlayProps, overlayState, theme, controller, snapshot, close });
   if (mode === "workspace-menu") return renderWorkspaceMenu({ overlayProps, overlayState, theme, controller, snapshot, close, openArchiveConfirm });
   if (mode === "archive-confirm") return renderArchiveConfirmPopup({ overlayProps, overlayState, theme, controller, snapshot, close });
-  if (mode === "settings") return renderSettingsDialog({ overlayState, theme, controller, snapshot, close });
+  if (mode === "settings") {
+    return renderSettingsDialog({ overlayProps, overlayState, theme, controller, snapshot, close, openSettingsTab });
+  }
   if (mode === "session-menu") return renderSessionMenu({ overlayProps, overlayState, theme, controller, snapshot, readSnapshot, close });
   if (mode === "switcher") return renderSwitcherDialog({ overlayState, theme, controller, close });
   return div().size_full().bg(theme.popover);

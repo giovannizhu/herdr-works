@@ -701,6 +701,7 @@ describe("Canopy bars & Machine Summary localization (en / zh-CN) with invariant
       ["arbor-pane", "core", "pane-drag.js"],
       ["arbor-pane", "core", "telemetry-row.js"],
       ["arbor-status", "main.js"],
+      ["arbor-status", "composer-view.js"],
       ["arbor-status", "machine-summary-popup.js"],
       ["arbor-status", "account-usage-popup.js"],
       ["arbor-status", "core", "machine-summary.js"],

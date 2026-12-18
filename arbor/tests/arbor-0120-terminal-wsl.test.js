@@ -556,6 +556,56 @@ describe("Herdr 0.1.20 — Windows WSL compatibility (isNativeWindows & settings
     assert.equal(nativeRun.agent?.procRssKb, 65536);
   });
 
+  it("threads ports.readdir through session-collector.js for native Windows ~/.claude-profiles session fallback", async () => {
+    const uuid = "11111111-2222-4333-8444-555555555555";
+    const claudeLine = JSON.stringify({
+      type: "assistant",
+      message: {
+        id: "m1",
+        model: "claude-opus-4-6",
+        usage: { input_tokens: 1000, output_tokens: 500, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
+      },
+    });
+    const hub = acquireTelemetryHub({});
+    const collector = attachProbes(
+      hub,
+      {
+        settings: () => ({}),
+        exec: async (cmd, args) => {
+          if (cmd === "powershell" && args.some((a) => a.includes("Get-Content"))) {
+            return { code: 0, stdout: `${claudeLine}\n` };
+          }
+          return { code: 1, stdout: "" };
+        },
+        readdir: async (dir) => (dir === "C:/Users/dev/.claude-profiles" ? ["work"] : []),
+        readTextFile: async (p) =>
+          p === "C:/Users/dev/.claude-profiles/work/home/sessions/4200.json"
+            ? JSON.stringify({ sessionId: uuid, cwd: "C:/Users/dev/repo" })
+            : null,
+      },
+      ["session"],
+    );
+    const state = {
+      home: "C:\\Users\\dev",
+      platform: "windows",
+      wsl: false,
+      visible: true,
+      canopy: DEFAULT_CANOPY_SETTINGS,
+      machines: [{ name: null, layout: "ready" }],
+      spaces: [{ id: "sp1", machine: null, folder: "C:\\Users\\dev\\repo", active: true, tabs: [{ id: "tb1", active: true }] }],
+      panes: [{ pane: "p1", terminal: "t1", tab: "tb1", status: "working", cwd: "C:\\Users\\dev\\repo", program: { key: "claude", name: "Claude Code", shell: false, agent: true }, focused: true }],
+      terminals: [{ address: "t1", pid: 4200, foreground: { pid: 4200, argv: ["claude"], cwd: "C:\\Users\\dev\\repo" }, status: "working", turn: 1 }],
+      focused: { pane: "p1", terminal: "t1" },
+    };
+    const unsub = hub.subscribe(() => {});
+    collector.reconcile(state, null);
+    await collector.flush();
+    const snap = hub.getSnapshot();
+    unsub();
+    await collector.detach();
+    assert.equal(snap.agents.t1?.model, "Opus 4.6");
+  });
+
   it("threads settings().wsl through transcript.js and session-rename.js", async () => {
     const uuid = "11111111-2222-4333-8444-555555555555";
     const feedCalls = [];
@@ -613,15 +663,71 @@ describe("Herdr 0.1.20 — live host-wrapper wiring", () => {
     const peekSession = readMod("arbor-toast", "peek-body-session.js");
     assert.match(peekSession, /typeof herdr\.terminalRows === "function"/);
     assert.match(peekSession, /herdr\.settings\?\.\(\)/);
+    assert.match(peekSession, /herdr\.readTextFile/);
+    assert.match(peekSession, /fs\.readdir/);
 
     const sidebarOverlays = readMod("arbor-sidebar", "overlays.js");
     assert.match(sidebarOverlays, /typeof herdr\.terminalRows === "function"/);
     assert.match(sidebarOverlays, /herdr\.settings\?\.\(\)/);
 
+    const paneMain = readMod("arbor-pane", "main.js");
+    assert.match(paneMain, /from "fs\/promises"/);
+    assert.ok(paneMain.split("\n").length <= 800, "arbor-pane/main.js <= 800 lines");
+
     const statusMain = readMod("arbor-status", "main.js");
+    assert.match(statusMain, /from "fs\/promises"/);
     assert.ok(statusMain.split("\n").length <= 800, "arbor-status/main.js <= 800 lines");
 
     const canopyTelemetry = readMod("arbor-pane", "core/canopy-telemetry.js");
     assert.match(canopyTelemetry, /herdr\.settings\?\.\(\)\?\.wsl/);
+    assert.match(canopyTelemetry, /fs\?\.readdir/);
+  });
+});
+
+describe("native Windows Claude locate follows the account manager's profiles root", () => {
+  const uuid = "11111111-2222-4333-8444-555555555555";
+  const hostWith = (envLines) => {
+    const execs = [];
+    return {
+      execs,
+      host: {
+        settings: () => ({}),
+        exec: async (cmd, args) => {
+          execs.push({ cmd, args });
+          if (cmd === "powershell" && args.some((a) => a.includes("HERDR_ACCOUNTS_CLAUDE_ROOT"))) {
+            return { code: 0, stdout: envLines.join("\r\n") };
+          }
+          return { code: 1, stdout: "" };
+        },
+        readdir: async (dir) => (dir === "D:/accounts" || dir === "C:/Users/dev/.claude-profiles" ? ["work"] : []),
+        readTextFile: async (p) => {
+          if (p === "D:/accounts/work/home/sessions/4200.json" || p === "C:/Users/dev/.claude-profiles/work/home/sessions/4200.json") {
+            return JSON.stringify({ sessionId: uuid, cwd: "C:/Users/dev/repo" });
+          }
+          if (p === "D:/accounts/work/profile.json" || p === "C:/Users/dev/.claude-profiles/work/profile.json") return "{}";
+          return null;
+        },
+      },
+    };
+  };
+  const locate = (host) =>
+    agentTranscriptAdapter("claude").locate(host, { platform: "windows", home: "C:\\Users\\dev", pid: 4200, cwd: "C:\\Users\\dev\\repo" });
+
+  it("uses HERDR_ACCOUNTS_CLAUDE_ROOT, then CLAUDE_PROFILES_ROOT, before ~/.claude-profiles", async () => {
+    for (const lines of [["D:\\accounts\\", ""], ["", "D:\\accounts"], ["D:\\accounts", "E:\\elsewhere"]]) {
+      const { host } = hostWith(lines);
+      const located = await locate(host);
+      assert.equal(located?.accountId, "work", JSON.stringify(lines));
+      assert.equal(located?.accountRoot, "D:/accounts");
+    }
+    const { host } = hostWith(["", ""]);
+    assert.equal((await locate(host))?.accountRoot, "C:/Users/dev/.claude-profiles");
+  });
+
+  it("reads the environment once per host", async () => {
+    const { host, execs } = hostWith(["D:\\accounts", ""]);
+    await locate(host);
+    await locate(host);
+    assert.equal(execs.filter((e) => e.cmd === "powershell").length, 1);
   });
 });

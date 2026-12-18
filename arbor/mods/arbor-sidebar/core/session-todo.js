@@ -7,6 +7,7 @@ import { normalizeStatus } from "./agent-status.js";
 import { DEFAULT_LOCALE, formatCount, t } from "./i18n.js";
 import { TRAILING_SLOT_PX } from "./row-geometry.js";
 import { sessionStateStamp } from "./session-read.js";
+import { compareLastStateChangeAt } from "./last-state-change.js";
 import { hasTodoEntry, resolveTodoSessionKey } from "./todo-membership.js";
 
 export { hasTodoEntry, resolveTodoSessionKey };
@@ -337,7 +338,7 @@ export function buildTodo(activeWorkspaces = [], { todoMap = {}, locale = DEFAUL
           leadSeq: session.leadSeq ?? 0,
           workingSince: resolveSessionWorkingSince(session),
           addedAt: entry.addedAt,
-          lastMeaningfulTime: session.lastMeaningfulTime ?? 0,
+          lastStateChangeAt: session.lastStateChangeAt ?? null,
           elapsedMs: Number.isFinite(session.elapsedMs) ? session.elapsedMs : null,
           relativeAge: session.relativeAge ?? "",
           elapsedLabel: session.elapsedLabel ?? "",
@@ -359,7 +360,7 @@ export function buildTodo(activeWorkspaces = [], { todoMap = {}, locale = DEFAUL
   items.sort(
     (a, b) =>
       b.addedAt - a.addedAt ||
-      b.lastMeaningfulTime - a.lastMeaningfulTime ||
+      compareLastStateChangeAt(a, b) ||
       a.workspaceName.localeCompare(b.workspaceName, undefined, { sensitivity: "base" }) ||
       a.title.localeCompare(b.title, undefined, { sensitivity: "base" }) ||
       a.sessionKey.localeCompare(b.sessionKey),

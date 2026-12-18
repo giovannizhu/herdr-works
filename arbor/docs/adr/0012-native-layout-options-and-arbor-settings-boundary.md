@@ -14,3 +14,5 @@ Arbor therefore draws a strict single-source boundary:
 
 - `canopy-layout.js` stays free to show/hide `status` and toggle `main.content.pane.header` (preserving `program_background: true` on restore) without conflicting with Herdr's `option.set` locks or header-existence checks.
 - All user-authored workflow controls keep full 8-language localization ([ADR 0008](0008-static-builtin-locale-catalogs.md)), while layout geometry choices survive layout updates, resets, and `layout.clone` natively via `settings.json`.
+
+> Amended by [ADR 0019](0019-canopy-store-and-composer-owned-by-arbor-status.md): the Canopy composer and Canopy settings (including `statusBar.visible` and `paneHeader.position`/`reveal`) move from Arbor Settings to the Canopy Store and the `arbor-status` composer, embedded in Arbor Settings as a Settings Extension, and `core/canopy-layout.js` moves with them. The boundary against native layout options is unchanged.

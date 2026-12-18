@@ -1,0 +1,51 @@
+{
+  "place": "right",
+  "size": 320,
+  "overlay": {
+    "kind": "dialog",
+    "width": 560,
+    "height": 0.8
+  },
+  "palette": [
+    {
+      "title": "Account Manager",
+      "command": "mod.open",
+      "args": {
+        "name": "account-manager"
+      },
+      "words": "accounts claude antigravity agy switch quota profile"
+    },
+    {
+      "title": "Account Manager: Open as Tab",
+      "command": "tab.new",
+      "args": {
+        "mod": "account-manager"
+      },
+      "words": "accounts claude antigravity agy tab"
+    },
+    {
+      "title": "Account Manager: Refresh",
+      "command": "account-manager.refresh",
+      "words": "accounts status quota"
+    },
+    {
+      "title": "Account Manager: Routing & Settings",
+      "command": "account-manager.routing",
+      "words": "accounts routing shell shim mise agy antigravity"
+    }
+  ],
+  "arborSettings": {
+    "id": "account-manager",
+    "title": "Accounts",
+    "order": 70,
+    "titles": {
+      "zh-CN": "账户",
+      "zh-TW": "帳戶",
+      "ja": "アカウント",
+      "ko": "계정",
+      "es": "Cuentas",
+      "fr": "Comptes",
+      "de": "Konten"
+    }
+  }
+}

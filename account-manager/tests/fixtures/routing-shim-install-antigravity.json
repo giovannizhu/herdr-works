@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "harness": "antigravity",
+  "action": "install",
+  "installed": true,
+  "managed": true,
+  "removed": false,
+  "shimDir": "/Users/dev/.gemini/agy-profiles/bin",
+  "shimPath": "/Users/dev/.gemini/agy-profiles/bin/agy",
+  "precedesInPath": false,
+  "resolvedCommand": "/Users/dev/.local/bin/agy",
+  "realBinaryPath": "/Users/dev/.local/bin/agy",
+  "pathExportHint": "export PATH=\"/Users/dev/.gemini/agy-profiles/bin:$PATH\""
+}

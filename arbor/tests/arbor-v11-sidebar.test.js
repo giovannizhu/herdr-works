@@ -11,7 +11,6 @@ import {
 import {
   ARBOR_DATA_SUBDIR,
   DEFAULT_ARBOR_SETTINGS,
-  DEFAULT_CANOPY_SETTINGS,
   SHARED_KEYS,
   normalizeRegistryDoc,
   normalizeSettings,
@@ -169,7 +168,6 @@ describe("Slice 1 — Workspace Accent palette, dockRecentLimit settings, setWor
       dockRecentLimit: 3,
       dockRightZone: "tabs",
       defaultAgent: null,
-      canopy: DEFAULT_CANOPY_SETTINGS,
     });
     assert.equal("dockAutoSurfaceActive" in DEFAULT_ARBOR_SETTINGS, false);
 
@@ -254,6 +252,7 @@ describe("Slice 1 — Workspace Accent palette, dockRecentLimit settings, setWor
           program: claude,
           title: "Add accents",
           seq: 1,
+          since: 495_000,
           focused: true,
         },
       ],
@@ -291,7 +290,7 @@ describe("Slice 1 — Workspace Accent palette, dockRecentLimit settings, setWor
     assert.equal(dockCtx.sessions[0].branch, "feat/accents");
     assert.equal(dockCtx.sessions[0].folder, "/Users/alice/Projects/api");
     assert.equal(dockCtx.sessions[0].displayPath, "~/Projects/api");
-    assert.equal(dockCtx.sessions[0].lastMeaningfulTime, 495_000);
+    assert.equal(dockCtx.sessions[0].lastStateChangeAt, 495_000);
 
     await controller.flushPersistence();
     const persisted = JSON.parse(fake.files.get(`/fake/herdr-home/${ARBOR_DATA_SUBDIR}/registry.json`));

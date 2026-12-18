@@ -738,7 +738,7 @@ describe("Arbor v2 — rename surfaces are wired into the sidebar views", () => 
   it("the session-menu popup has an explicit pixel height and InputState is only built in handlers", () => {
     const menu = src("session-menu-view.js");
     assert.match(menu, /\.h\(height\)/);
-    assert.match(menu, /height: sessionMenuHeight\(target\)/);
+    assert.match(menu, /height: sessionMenuHeight\(target, \{ accounts: offersAccountRestart\(target\) \}\)/);
     for (const view of [src("session-rename-view.js"), menu]) {
       const renderBodies = view.split(/export function /).filter((chunk) => /^render/.test(chunk));
       for (const body of renderBodies) assert.doesNotMatch(body, /InputState\.new/);

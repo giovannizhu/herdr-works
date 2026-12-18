@@ -1,0 +1,210 @@
+{
+  "schemaVersion": 1,
+  "cliVersion": "0.1.0",
+  "platform": "linux",
+  "headless": true,
+  "harnesses": {
+    "claude": {
+      "id": "claude",
+      "displayName": "Claude Code",
+      "installed": true,
+      "binaryPath": "/home/dev/.local/bin/claude",
+      "defaultHome": "/home/dev/.claude",
+      "profilesRoot": "/home/dev/.claude-profiles",
+      "pointerPath": "/home/dev/.claude-profiles/selected",
+      "activeAccount": "default",
+      "activePointer": {
+        "state": "ok",
+        "value": "default",
+        "detail": ""
+      },
+      "capabilities": {
+        "quota": true,
+        "shellInit": true,
+        "shim": true,
+        "loginPty": true,
+        "liveSessions": true,
+        "magpieLinks": false,
+        "apiEndpoints": true
+      },
+      "routing": {
+        "mode": "explicit-only",
+        "healthy": true,
+        "shell": "bash",
+        "shellHookDetected": false,
+        "shellHookActive": false,
+        "shellProbed": false,
+        "claudeCommandType": "",
+        "shimInstalled": false,
+        "shimPath": "/home/dev/.claude-profiles/bin/claude",
+        "resolvedCommand": "/home/dev/.local/bin/claude",
+        "warningCode": null,
+        "warningDetail": null
+      },
+      "accounts": [
+        {
+          "id": "default",
+          "kind": "oauth-profile",
+          "label": "Default",
+          "isDefault": true,
+          "status": "needs_auth",
+          "configDir": "/home/dev/.claude",
+          "loggedIn": false,
+          "credentialSource": "",
+          "email": "",
+          "org": "",
+          "plan": "",
+          "identitySubtitle": "",
+          "syncState": "source",
+          "capabilities": {
+            "canSetDefault": true,
+            "canLaunchTab": true,
+            "canSignIn": true,
+            "canSync": false,
+            "canRemove": false,
+            "canProbeQuota": true
+          },
+          "liveSessions": [],
+          "lastLaunchedAt": ""
+        },
+        {
+          "id": "pending",
+          "kind": "api-endpoint",
+          "label": "pending",
+          "isDefault": false,
+          "status": "needs_key",
+          "configDir": "/home/dev/.claude-profiles/pending/home",
+          "loggedIn": false,
+          "credentialSource": "",
+          "email": "",
+          "org": "",
+          "plan": "",
+          "identitySubtitle": "gateway.example.net",
+          "syncState": "synced",
+          "capabilities": {
+            "canSetDefault": true,
+            "canLaunchTab": false,
+            "canSignIn": false,
+            "canSync": true,
+            "canRemove": true,
+            "canProbeQuota": false
+          },
+          "liveSessions": [],
+          "lastLaunchedAt": "",
+          "endpoint": {
+            "displayName": "pending",
+            "baseUrl": "https://gateway.example.net",
+            "models": {
+              "fable": "",
+              "haiku": "",
+              "main": "",
+              "opus": "",
+              "sonnet": "",
+              "subagent": ""
+            },
+            "effort": "",
+            "auth": "bearer",
+            "keySource": "stored",
+            "keyEnv": "",
+            "keyStore": "",
+            "keyState": "missing"
+          }
+        },
+        {
+          "id": "relay",
+          "kind": "api-endpoint",
+          "label": "Relay Pro",
+          "isDefault": false,
+          "status": "ready",
+          "configDir": "/home/dev/.claude-profiles/relay/home",
+          "loggedIn": false,
+          "credentialSource": "",
+          "email": "",
+          "org": "",
+          "plan": "",
+          "identitySubtitle": "relay.example.com",
+          "syncState": "synced",
+          "capabilities": {
+            "canSetDefault": true,
+            "canLaunchTab": true,
+            "canSignIn": false,
+            "canSync": true,
+            "canRemove": true,
+            "canProbeQuota": false
+          },
+          "liveSessions": [],
+          "lastLaunchedAt": "",
+          "endpoint": {
+            "displayName": "Relay Pro",
+            "baseUrl": "https://relay.example.com/anthropic",
+            "models": {
+              "fable": "",
+              "haiku": "relay/haiku-x",
+              "main": "relay/main-x",
+              "opus": "relay/opus-x",
+              "sonnet": "",
+              "subagent": ""
+            },
+            "effort": "high",
+            "auth": "bearer",
+            "keySource": "env",
+            "keyEnv": "RELAY_KEY",
+            "keyStore": "",
+            "keyState": "env"
+          }
+        },
+        {
+          "id": "stored",
+          "kind": "api-endpoint",
+          "label": "stored",
+          "isDefault": false,
+          "status": "ready",
+          "configDir": "/home/dev/.claude-profiles/stored/home",
+          "loggedIn": false,
+          "credentialSource": "",
+          "email": "",
+          "org": "",
+          "plan": "",
+          "identitySubtitle": "gateway.example.net",
+          "syncState": "synced",
+          "capabilities": {
+            "canSetDefault": true,
+            "canLaunchTab": true,
+            "canSignIn": false,
+            "canSync": true,
+            "canRemove": true,
+            "canProbeQuota": false
+          },
+          "liveSessions": [],
+          "lastLaunchedAt": "",
+          "endpoint": {
+            "displayName": "stored",
+            "baseUrl": "https://gateway.example.net/v1",
+            "models": {
+              "fable": "",
+              "haiku": "",
+              "main": "",
+              "opus": "",
+              "sonnet": "",
+              "subagent": ""
+            },
+            "effort": "",
+            "auth": "x-api-key",
+            "keySource": "stored",
+            "keyEnv": "",
+            "keyStore": "file",
+            "keyState": "stored"
+          }
+        }
+      ],
+      "magpie": {
+        "state": "absent",
+        "detail": "",
+        "launchSettings": "missing",
+        "gateway": "unknown",
+        "orphans": []
+      },
+      "suggestion": null
+    }
+  }
+}

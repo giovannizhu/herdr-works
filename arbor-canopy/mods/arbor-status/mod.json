@@ -1,0 +1,28 @@
+{
+  "place": "none",
+  "title": "Arbor Status Bar",
+  "overlay": { "kind": "dialog", "width": 580, "height": 600 },
+  "palette": [
+    {
+      "title": "Canopy: Customize Bars",
+      "command": "mod.open",
+      "args": { "name": "arbor-status" },
+      "words": "canopy bars detectors chips status bar pane header customize"
+    }
+  ],
+  "arborSettings": {
+    "id": "canopy-composer",
+    "title": "Bars & Detectors",
+    "order": 0,
+    "titles": {
+      "en": "Bars & Detectors",
+      "zh-CN": "状态栏与探测器",
+      "zh-TW": "狀態列與偵測器",
+      "ja": "バーと検出項目",
+      "ko": "표시줄 및 감지기",
+      "es": "Barras y detectores",
+      "fr": "Barres et capteurs",
+      "de": "Leisten & Detektoren"
+    }
+  }
+}

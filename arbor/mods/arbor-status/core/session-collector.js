@@ -194,6 +194,7 @@ const CLEARED_TRANSCRIPT_TELEMETRY = Object.freeze({
   contextPct: null,
   totalTokens: null,
   costUsd: null,
+  accountId: null,
 });
 
 /** Host I/O over one probe call's ports; `hcCache` remembers `hc get` process details by address. */
@@ -201,6 +202,7 @@ function sessionIo(ports, hcCache) {
   const execFn = typeof ports?.exec === "function" ? ports.exec : null;
   const hcFn = typeof ports?.hc === "function" ? ports.hc : null;
   const readTextFileFn = typeof ports?.readTextFile === "function" ? ports.readTextFile : null;
+  const readdirFn = typeof ports?.readdir === "function" ? ports.readdir : null;
   const settingsFn = typeof ports?.settings === "function" ? ports.settings : null;
 
   async function exec(cmd, args, opts) {
@@ -219,6 +221,15 @@ function sessionIo(ports, hcCache) {
       return opts !== undefined ? await readTextFileFn(filePath, opts) : await readTextFileFn(filePath, { on: null });
     } catch {
       return null;
+    }
+  }
+
+  async function readdir(dirPath, opts) {
+    if (!readdirFn || !dirPath) return [];
+    try {
+      return opts !== undefined ? await readdirFn(dirPath, opts) : await readdirFn(dirPath);
+    } catch {
+      return [];
     }
   }
 
@@ -249,6 +260,7 @@ function sessionIo(ports, hcCache) {
   return {
     exec,
     readTextFile,
+    ...(readdirFn ? { readdir } : {}),
     settings: settingsFn,
     isWsl: (state) => Boolean(state?.wsl ?? settingsFn?.()?.wsl),
 
@@ -387,6 +399,8 @@ export function createSessionProbe() {
    * Telemetry of a live agent: its Agent Transcript Adapter locates the conversation (process
    * registry / presence lock, explicit argv id, else the folder's newest matching conversation
    * when the adapter can guess), then the adapter reads telemetry from a bounded tail of that transcript.
+   * Returns `{ metrics, accountId }` (`metrics` null while the transcript is unread), or null when
+   * the agent's adapter reads no telemetry.
    */
   async function readAgentTelemetry(io, target, state) {
     const { programKey, machine, fgPid, terminal, pane, space } = target;
@@ -397,6 +411,7 @@ export function createSessionProbe() {
     const transcriptHost = {
       exec: (cmd, args, opts) => io.exec(cmd, args, opts),
       readTextFile: (filePath, opts) => io.readTextFile(filePath, opts),
+      ...(io.readdir ? { readdir: (dirPath, opts) => io.readdir(dirPath, opts) } : {}),
       ...(io.settings ? { settings: () => io.settings() } : {}),
     };
     const explicitId =
@@ -413,12 +428,16 @@ export function createSessionProbe() {
       guessByFolder: true,
       titles: [pane?.title, pane?.name, terminal?.title, terminal?.name],
     });
-    if (!located?.path) return null;
+    // The Account whose session registry holds the process (Account Bridge reads it for the badge).
+    // It is known before the transcript exists, which Claude writes only after the first prompt.
+    const accountId = located?.accountId ?? null;
+    if (!located?.path) return { metrics: null, accountId };
     const tailText =
       machine === null
         ? await readBoundedTailLocal(io, located.path, platform, wsl)
         : await readBoundedTailRemote(io, located.path, machine);
-    return tailText ? adapter.readTelemetry(tailText) : null;
+    const metrics = tailText ? adapter.readTelemetry(tailText) : null;
+    return { metrics: metrics ? { ...metrics, accountId } : null, accountId };
   }
 
   async function scanTranscript(ctx, io, target, state) {
@@ -432,12 +451,15 @@ export function createSessionProbe() {
     try {
       const resolved = await io.resolveProcessDetails(target);
       if (!ctx.isCurrent()) return;
-      const metrics = await readAgentTelemetry(io, resolved, state);
+      const telemetry = await readAgentTelemetry(io, resolved, state);
       if (!ctx.isCurrent()) return;
+      const metrics = telemetry?.metrics ?? null;
       if (metrics) {
         unboundRetries.delete(address);
         ctx.publish.agent(address, metrics);
       } else {
+        // Still unbound (retried below), but its Account can show already.
+        if (telemetry?.accountId) ctx.publish.agent(address, { accountId: telemetry.accountId });
         const sig = transcriptSig(target);
         const prev = unboundRetries.get(address);
         const attempts = prev && prev.sig === sig ? prev.attempts + 1 : 1;

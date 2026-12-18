@@ -16,6 +16,7 @@
 // body, including one reopened to resize, starts pinned to the bottom.
 // `close()` cancels the watch and the timers synchronously (well inside the 250 ms budget).
 
+import * as fs from "fs/promises";
 import * as herdr from "herdr";
 import { InputState, ScrollHandle } from "gpui-base";
 import { createTranslator, readSharedLocale } from "./core/i18n.js";
@@ -183,6 +184,9 @@ export class PeekBodySession {
           {
             exec: (cmd, args, opts) => herdr.exec(cmd, args, opts),
             hc: (args) => herdr.hc(args),
+            readTextFile: (filePath, opts) =>
+              opts !== undefined ? herdr.readTextFile(filePath, opts) : herdr.readTextFile(filePath),
+            readdir: (dir, opts) => fs.readdir(dir, opts),
             ...(typeof herdr.terminalRows === "function"
               ? { terminalRows: (terminal, from, count) => herdr.terminalRows(terminal, from, count) }
               : {}),

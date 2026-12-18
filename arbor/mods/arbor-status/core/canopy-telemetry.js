@@ -8,6 +8,7 @@ import { acquireTelemetryHub, createGitProbe } from "./telemetry-hub.js";
 import { createMachineProbe } from "./machine-collector.js";
 import { createSessionClockProbe, createSessionProbe, createSessionProcProbe } from "./session-collector.js";
 import { createAccountUsageProbe } from "./account-usage-collector.js";
+import { ACCOUNT_STATE_KEY } from "./account-bridge.js";
 
 /** Probe adapters the hub runs, keyed by their collector name in `DETECTOR_COLLECTORS`. */
 export const CANOPY_PROBE_FACTORIES = Object.freeze({
@@ -56,14 +57,17 @@ export function makeTimerScheduler(cx) {
   };
 }
 
-function hostPorts(herdr) {
+function hostPorts(herdr, fs = null) {
   return {
     exec: (cmd, args, opts) => herdr.exec(cmd, args, opts),
     hc: (args) => herdr.hc(args),
     readTextFile: (filePath, opts) =>
       opts !== undefined ? herdr.readTextFile(filePath, opts) : herdr.readTextFile(filePath),
+    ...(typeof fs?.readdir === "function" ? { readdir: (dir, opts) => fs.readdir(dir, opts) } : {}),
     settings: () => herdr.settings?.() ?? {},
     now: () => Date.now(),
+    // Account Bridge: an account manager's shared state, or undefined when none is installed.
+    readAccountState: () => herdr.shared?.(ACCOUNT_STATE_KEY),
     readRuntimeState: () => readCanopyRuntimeState(herdr),
   };
 }
@@ -75,13 +79,13 @@ function hostPorts(herdr) {
  * other Canopy mods if it outlives them.
  * Returns `{ hub, reconcile(cx), probeNow(id), refreshAccountUsage(machine), detach(cx) }`.
  */
-export function attachCanopyTelemetry(herdr, cx, { onChange = null } = {}) {
+export function attachCanopyTelemetry(herdr, cx, { fs = null, onChange = null } = {}) {
   const hub = acquireTelemetryHub(globalThis);
   for (const create of Object.values(CANOPY_PROBE_FACTORIES)) {
     const adapter = create();
     if (hub.probeAdapter(adapter.id)?.version !== adapter.version) hub.registerProbe(adapter);
   }
-  const link = hub.attach({ ports: hostPorts(herdr), scheduler: makeTimerScheduler(cx), onChange });
+  const link = hub.attach({ ports: hostPorts(herdr, fs), scheduler: makeTimerScheduler(cx), onChange });
 
   return {
     hub,

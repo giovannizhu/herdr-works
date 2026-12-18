@@ -26,7 +26,7 @@ import {
   resolveUnifiedCanopyDropTarget,
   stepCanopyChip,
   toggleCanopyChip,
-} from "../mods/arbor-sidebar/core/canopy-composer.js";
+} from "../mods/arbor-status/core/canopy-composer.js";
 import {
   CANOPY_ALL_CHIP_IDS,
   CANOPY_PANE_CHIP_IDS,
@@ -36,12 +36,12 @@ import {
 } from "../mods/arbor-sidebar/core/canopy-schema.js";
 import { EN_LOCALE } from "../mods/arbor-sidebar/core/locales/en.js";
 import {
-  applyCanopyLayout,
   findStatusNode,
   findTabPaneNode,
   planCanopyLayoutMutations,
 } from "../mods/arbor-sidebar/core/canopy-layout.js";
-import { createArborController } from "../mods/arbor-sidebar/core/controller.js";
+import { createCanopyComposerActions } from "../mods/arbor-status/core/canopy-composer-actions.js";
+import { createCanopyStore } from "../mods/arbor-status/core/canopy-store.js";
 import { ARBOR_DATA_SUBDIR, SHARED_KEYS } from "../mods/arbor-sidebar/core/storage.js";
 
 describe("Canopy composer — chip catalog, checklist projection, toggling, and preview strips", () => {
@@ -603,6 +603,7 @@ function makeArborLayout({
         id: "work",
         type: "column",
         children: [
+          { id: "tabs", type: "block", size: { px: 38 }, content: { mod: "arbor-dock" } },
           {
             id: "work-body",
             type: "row",
@@ -710,64 +711,38 @@ describe("Canopy pure layout mutator — diff-guarded layout.set and deduplicate
     assert.deepEqual(planCanopyLayoutMutations(patchedLegacy[0].args.layout, DEFAULT_CANOPY_SETTINGS), []);
   });
 
-  it("deduplicates layout.show and layout.hide on status node strictly by current hidden state", () => {
-    const runs = [];
-    let currentLayout = makeArborLayout({ statusHidden: false });
-    const host = {
-      layout: () => currentLayout,
-      run(cmd, args) {
-        runs.push({ cmd, args });
-        if (cmd === "layout.hide" && args?.id === "status") {
-          findStatusNode(currentLayout).hidden = true;
-        } else if (cmd === "layout.show" && args?.id === "status") {
-          findStatusNode(currentLayout).hidden = false;
-        } else if (cmd === "layout.set" && args?.layout) {
-          currentLayout = args.layout;
-        }
-      },
-    };
+  it("deduplicates layout.show and layout.hide on status node strictly by current hidden state", async () => {
+    const harness = makeComposerTestHarness(makeArborLayout({ statusHidden: false }));
+    const store = createCanopyStore(harness.host, { root: {} });
+    await store.hydrate();
+    const runs = harness.runCalls;
 
     // Already visible -> 0 calls
-    applyCanopyLayout(host, {
-      ...DEFAULT_CANOPY_SETTINGS,
-      statusBar: { ...DEFAULT_CANOPY_SETTINGS.statusBar, visible: true },
-    });
+    store.setStatusBarVisible(true);
     assert.deepEqual(runs, []);
 
     // Hide once -> exactly 1 layout.hide
-    applyCanopyLayout(host, {
-      ...DEFAULT_CANOPY_SETTINGS,
-      statusBar: { ...DEFAULT_CANOPY_SETTINGS.statusBar, visible: false },
-    });
+    store.setStatusBarVisible(false);
     assert.deepEqual(runs, [{ cmd: "layout.hide", args: { id: "status" } }]);
 
     // Hide again while already hidden -> 0 extra calls
-    applyCanopyLayout(host, {
-      ...DEFAULT_CANOPY_SETTINGS,
-      statusBar: { ...DEFAULT_CANOPY_SETTINGS.statusBar, visible: false },
-    });
+    store.setStatusBarVisible(false);
     assert.equal(runs.length, 1);
 
     // Show once -> exactly 1 layout.show
-    applyCanopyLayout(host, {
-      ...DEFAULT_CANOPY_SETTINGS,
-      statusBar: { ...DEFAULT_CANOPY_SETTINGS.statusBar, visible: true },
-    });
+    store.setStatusBarVisible(true);
     assert.deepEqual(runs, [
       { cmd: "layout.hide", args: { id: "status" } },
       { cmd: "layout.show", args: { id: "status" } },
     ]);
 
     // Show again while already visible -> 0 extra calls
-    applyCanopyLayout(host, {
-      ...DEFAULT_CANOPY_SETTINGS,
-      statusBar: { ...DEFAULT_CANOPY_SETTINGS.statusBar, visible: true },
-    });
+    store.setStatusBarVisible(true);
     assert.equal(runs.length, 2);
   });
 });
 
-function makeControllerTestHarness(initialLayout = makeArborLayout()) {
+function makeComposerTestHarness(initialLayout = makeArborLayout()) {
   const files = new Map();
   const sharedMap = new Map();
   const setSharedCalls = [];
@@ -799,7 +774,6 @@ function makeControllerTestHarness(initialLayout = makeArborLayout()) {
         if (node) node.hidden = false;
       }
     },
-    setAgentOrder() {},
     shared(key) {
       return sharedMap.get(key);
     },
@@ -807,10 +781,6 @@ function makeControllerTestHarness(initialLayout = makeArborLayout()) {
       setSharedCalls.push({ key, value });
       sharedMap.set(key, value);
     },
-    readStorage() {
-      return undefined;
-    },
-    writeStorage() {},
   };
 
   return {
@@ -823,41 +793,47 @@ function makeControllerTestHarness(initialLayout = makeArborLayout()) {
   };
 }
 
-describe("Arbor controller Canopy actions — broadcast, persistence, layout sync, and Reset Canopy Defaults", () => {
+// The composer's edits go straight to the Canopy Store (ADR 0019): no Arbor controller in between.
+async function makeComposer(harness) {
+  const store = createCanopyStore(harness.host, { root: {} });
+  await store.hydrate();
+  return createCanopyComposerActions(store);
+}
+
+describe("Canopy composer actions — broadcast, persistence, layout sync, and Reset Canopy Defaults", () => {
   it("persists chip edits, focused-pane status bar routing, and broadcasts herdr-works.arbor.canopy without unnecessary layout commands", async () => {
-    const harness = makeControllerTestHarness();
-    const controller = createArborController(harness.host);
-    await controller.loadPersistence();
+    const harness = makeComposerTestHarness();
+    const composer = await makeComposer(harness);
     const initialCanopyPublishes = harness.setSharedCalls.filter(
       (c) => c.key === SHARED_KEYS.CANOPY,
     ).length;
 
     // Toggle chip on, step reorder, and cross-zone move
-    controller.toggleCanopyChip({ bar: "paneHeader", zone: "right", chipId: "pane.cost", enabled: true });
-    controller.stepCanopyChip({ bar: "paneHeader", zone: "right", chipId: "pane.cost", delta: -1 });
-    controller.moveCanopyChip({ bar: "paneHeader", chipId: "pane.branch", targetZone: "right" });
+    composer.toggleChip({ bar: "paneHeader", zone: "right", chipId: "pane.cost", enabled: true });
+    composer.stepChip({ bar: "paneHeader", zone: "right", chipId: "pane.cost", delta: -1 });
+    composer.moveChip({ bar: "paneHeader", chipId: "pane.branch", targetZone: "right" });
 
     // Route focused-pane chips including pane.identity into Status Bar, move across bars, and remove cleanly
-    controller.toggleCanopyChip({ bar: "statusBar", zone: "left", chipId: "pane.model", enabled: true });
-    controller.moveCanopyChip({
+    composer.toggleChip({ bar: "statusBar", zone: "left", chipId: "pane.model", enabled: true });
+    composer.moveChip({
       bar: "statusBar",
       chipId: "pane.context",
       targetZone: "right",
       slotIndex: 0,
     });
     // Unknown chip ID in statusBar is rejected cleanly; unified pane.identity is allowed
-    controller.toggleCanopyChip({ bar: "statusBar", zone: "left", chipId: "unknown.detector", enabled: true });
-    controller.placeCanopyChip({ bar: "statusBar", zone: "left", chipId: "pane.identity" });
-    controller.moveCanopyChipAcrossBars({
+    composer.toggleChip({ bar: "statusBar", zone: "left", chipId: "unknown.detector", enabled: true });
+    composer.placeChip({ bar: "statusBar", zone: "left", chipId: "pane.identity" });
+    composer.moveChipAcrossBars({
       fromBar: "paneHeader",
       chipId: "pane.cost",
       toBar: "statusBar",
       toZone: "right",
       slotIndex: 1,
     });
-    controller.removeCanopyChip({ bar: "statusBar", chipId: "pane.cost" });
+    composer.removeChip({ bar: "statusBar", chipId: "pane.cost" });
 
-    const canopy = controller.registry.getSettings().canopy;
+    const canopy = composer.get();
     assert.deepEqual(canopy.paneHeader.left, ["pane.identity"]);
     assert.deepEqual(canopy.paneHeader.right, [
       "pane.model",
@@ -882,44 +858,44 @@ describe("Arbor controller Canopy actions — broadcast, persistence, layout syn
       true,
     );
 
-    await controller.flushPersistence();
-    const settingsPath = `/fake/herdr-home/${ARBOR_DATA_SUBDIR}/settings.json`;
-    const persisted = JSON.parse(harness.files.get(settingsPath));
-    assert.deepEqual(persisted.canopy, canopy);
+    await composer.flush();
+    // The Canopy Store owns its own file; Arbor Settings' file is never written
+    const dir = `/fake/herdr-home/${ARBOR_DATA_SUBDIR}`;
+    assert.deepEqual(JSON.parse(harness.files.get(`${dir}/canopy.json`)), canopy);
+    assert.equal(harness.files.has(`${dir}/settings.json`), false);
   });
 
   it("applies pane header, status bar visibility, system toggles, and Reset Canopy Defaults with deduplicated layout mutations", async () => {
-    const harness = makeControllerTestHarness();
-    const controller = createArborController(harness.host);
-    await controller.loadPersistence();
+    const harness = makeComposerTestHarness();
+    const composer = await makeComposer(harness);
 
     // Mutate pane header -> Bottom, Hidden
-    controller.setCanopyPaneHeader({ position: "bottom" });
-    controller.setCanopyPaneHeader({ reveal: "hidden" });
+    composer.setPaneHeader({ position: "bottom" });
+    composer.setPaneHeader({ reveal: "hidden" });
     // Redundant Hidden call produces 0 extra layout.set commands
-    controller.setCanopyPaneHeader({ reveal: "hidden" });
+    composer.setPaneHeader({ reveal: "hidden" });
     assert.equal(harness.runCalls.filter((r) => r.cmd === "layout.set").length, 2);
     assert.equal("header" in findTabPaneNode(harness.getLayout()).content.pane, false);
 
     // Hide status bar twice -> only 1 layout.hide
-    controller.setCanopyStatusBarVisible(false);
-    controller.setCanopyStatusBarVisible(false);
+    composer.setStatusBarVisible(false);
+    composer.setStatusBarVisible(false);
     assert.deepEqual(
       harness.runCalls.filter((r) => r.cmd === "layout.hide" || r.cmd === "layout.show"),
       [{ cmd: "layout.hide", args: { id: "status" } }],
     );
 
     // Toggle system integration options
-    controller.setCanopySystem({ dockBadge: false, windowTitle: false });
-    assert.deepEqual(controller.registry.getSettings().canopy.system, {
+    composer.setSystem({ dockBadge: false, windowTitle: false });
+    assert.deepEqual(composer.get().system, {
       dockBadge: false,
       windowTitle: false,
     });
 
     // Reset Canopy Defaults -> restores settings, broadcasts herdr-works.arbor.canopy, restores header & status bar!
     const preResetRuns = harness.runCalls.length;
-    controller.resetCanopyDefaults();
-    assert.deepEqual(controller.registry.getSettings().canopy, DEFAULT_CANOPY_SETTINGS);
+    composer.resetDefaults();
+    assert.deepEqual(composer.get(), DEFAULT_CANOPY_SETTINGS);
     assert.deepEqual(harness.sharedMap.get(SHARED_KEYS.CANOPY), DEFAULT_CANOPY_SETTINGS);
     const resetRuns = harness.runCalls.slice(preResetRuns);
     assert.deepEqual(
@@ -936,40 +912,39 @@ describe("Arbor controller Canopy actions — broadcast, persistence, layout syn
     assert.equal(Boolean(findStatusNode(harness.getLayout()).hidden), false);
 
     // Apply Single Bottom Bar preset -> hides pane header via layout.set & places pane.identity in status bar
-    controller.applyCanopyPreset("singleBar");
-    assert.equal(controller.registry.getSettings().canopy.paneHeader.reveal, "hidden");
+    composer.applyPreset("singleBar");
+    assert.equal(composer.get().paneHeader.reveal, "hidden");
     assert.equal("header" in findTabPaneNode(harness.getLayout()).content.pane, false);
-    assert.equal(controller.registry.getSettings().canopy.statusBar.left.includes("pane.identity"), true);
+    assert.equal(composer.get().statusBar.left.includes("pane.identity"), true);
 
     // Apply Balanced preset -> restores pane header
-    controller.applyCanopyPreset("balanced");
-    assert.equal(controller.registry.getSettings().canopy.paneHeader.reveal, "always");
+    composer.applyPreset("balanced");
+    assert.equal(composer.get().paneHeader.reveal, "always");
     assert.ok(findTabPaneNode(harness.getLayout()).content.pane.header);
 
-    // Startup/manual syncCanopyLayout when already synced dispatches zero commands
+    // Re-applying the preset the layout already matches dispatches zero commands
     const postResetRuns = harness.runCalls.length;
-    controller.syncCanopyLayout();
+    composer.applyPreset("balanced");
     assert.equal(harness.runCalls.length, postResetRuns);
   });
 });
 
-describe("Arbor Settings three-tab shell & Unified Bars & Detectors studio hygiene contracts", () => {
-  it("keeps settings views <= 800 lines, wires Esc + Shortcuts + unified studio + Claude icon + guarded Reset?, and resolves every en key", () => {
-    const here = path.dirname(fileURLToPath(import.meta.url));
-    const sidebarDir = path.resolve(here, "..", "mods", "arbor-sidebar");
-    const dialogSrc = fs.readFileSync(path.join(sidebarDir, "settings-dialog.js"), "utf8");
-    const canopySrc = fs.readFileSync(path.join(sidebarDir, "settings-canopy.js"), "utf8");
-    const shortcutsSrc = fs.readFileSync(path.join(sidebarDir, "settings-shortcuts.js"), "utf8");
-    const composerSrc = fs.readFileSync(path.join(sidebarDir, "core", "canopy-composer.js"), "utf8");
+describe("Arbor Settings shell & Bars & Detectors composer hygiene contracts (ADR 0019)", () => {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const sidebarDir = path.resolve(here, "..", "mods", "arbor-sidebar");
+  const statusDir = path.resolve(here, "..", "mods", "arbor-status");
+  const read = (dir, file) => fs.readFileSync(path.join(dir, file), "utf8");
+  const COMPOSER_FILES = ["settings-canopy.js", "composer-view.js", "core/canopy-composer.js", "core/canopy-composer-actions.js"];
 
+  it("keeps the built-in tabs General and Shortcuts, with Esc handling and no Bars & Detectors tab", () => {
+    const dialogSrc = read(sidebarDir, "settings-dialog.js");
+    const shortcutsSrc = read(sidebarDir, "settings-shortcuts.js");
     assert.equal(dialogSrc.split("\n").length <= 800, true, "settings-dialog.js must stay <= 800 lines");
-    assert.equal(canopySrc.split("\n").length <= 800, true, "settings-canopy.js must stay <= 800 lines");
     assert.equal(shortcutsSrc.split("\n").length <= 800, true, "settings-shortcuts.js must stay <= 800 lines");
 
-    // Three-tab shell (General, Bars & Detectors, Shortcuts) + Escape key handling + Esc kbd hint
     assert.match(dialogSrc, /settings\.tab\.general/);
-    assert.match(dialogSrc, /settings\.tab\.bars/);
     assert.match(dialogSrc, /settings\.tab\.shortcuts/);
+    assert.equal(dialogSrc.includes("settings.tab.bars"), false, "Bars & Detectors is arbor-status's extension tab");
     assert.equal(dialogSrc.includes("settings.tab.canopy"), false, "UI tab must retire internal Canopy label");
     assert.match(dialogSrc, /\.track_focus\(overlayState\.focusHandle\)/);
     assert.match(dialogSrc, /\.on_key_down\(/);
@@ -980,6 +955,51 @@ describe("Arbor Settings three-tab shell & Unified Bars & Detectors studio hygie
     assert.match(dialogSrc, /settings\.quickLaunch\.defaultAgent\.title/);
     assert.match(dialogSrc, /settings\.focusDock\.layout\.title/);
     assert.match(dialogSrc, /settings\.section\.archivedWorkspaces/);
+
+    // Shortcuts 4-group 2-column reference
+    assert.match(shortcutsSrc, /settings\.shortcuts\.group\.navigation/);
+    assert.match(shortcutsSrc, /settings\.shortcuts\.group\.peek/);
+    assert.match(shortcutsSrc, /settings\.shortcuts\.group\.sidebarPanes/);
+    assert.match(shortcutsSrc, /settings\.shortcuts\.group\.dialogs/);
+  });
+
+  it("leaves the sidebar no composer view, composer model, or Canopy composer actions", () => {
+    for (const file of COMPOSER_FILES) {
+      assert.equal(fs.existsSync(path.join(sidebarDir, file)), false, `arbor-sidebar/${file} moved to arbor-status`);
+    }
+    const sidebarSources = fs
+      .readdirSync(sidebarDir, { recursive: true })
+      .filter((f) => f.endsWith(".js"))
+      .map((f) => [f, read(sidebarDir, f)]);
+    for (const [file, src] of sidebarSources) {
+      assert.doesNotMatch(src, /from\s+["'][^"']*(settings-canopy|canopy-composer)(-actions)?\.js["']/, `${file} imports the composer`);
+      assert.doesNotMatch(src, /renderCanopyTabBody|renderCanopyFooter|handleCanopyWindowMouse/, `${file} renders the composer`);
+    }
+    const controllerSrc = read(sidebarDir, "core/controller.js");
+    for (const action of [
+      "updateCanopySettings",
+      "toggleCanopyChip",
+      "stepCanopyChip",
+      "moveCanopyChip",
+      "placeCanopyChip",
+      "removeCanopyChip",
+      "applyCanopyPreset",
+      "setCanopyPaneHeader",
+      "setCanopyStatusBarVisible",
+      "setCanopySystem",
+      "resetCanopyDefaults",
+    ]) {
+      assert.equal(controllerSrc.includes(action), false, `controller keeps ${action}`);
+    }
+  });
+
+  it("homes the composer in arbor-status within the view cap, wired to the Canopy Store and a guarded Reset", () => {
+    const canopySrc = read(statusDir, "settings-canopy.js");
+    const mountSrc = read(statusDir, "composer-view.js");
+    assert.equal(canopySrc.split("\n").length <= 800, true, "settings-canopy.js must stay <= 800 lines");
+    assert.equal(mountSrc.split("\n").length <= 800, true, "composer-view.js must stay <= 800 lines");
+    assert.equal(/\bcontroller\b/.test(canopySrc + mountSrc), false, "the composer talks only to the Canopy Store");
+    assert.match(mountSrc, /createCanopyComposerActions\(store\)/);
 
     // Unified single-canvas studio (NO Pane/Status tabs!), presets, 4 live zones, inspector, tray, Claude icon, guarded Reset?
     assert.match(canopySrc, /arbor-canopy-terminal-frame/);
@@ -994,31 +1014,42 @@ describe("Arbor Settings three-tab shell & Unified Bars & Detectors studio hygie
     assert.match(canopySrc, /canopy\.option\.onHover/);
     assert.match(canopySrc, /canopy\.system\.dockBadge\.shortTitle/);
     assert.match(canopySrc, /canopy\.system\.windowTitle\.shortTitle/);
+    assert.match(mountSrc, /createConfirmGuard\(viewGuardPorts\(cx\)\)/);
+  });
 
-    // Shortcuts 4-group 2-column reference
-    assert.match(shortcutsSrc, /settings\.shortcuts\.group\.navigation/);
-    assert.match(shortcutsSrc, /settings\.shortcuts\.group\.peek/);
-    assert.match(shortcutsSrc, /settings\.shortcuts\.group\.sidebarPanes/);
-    assert.match(shortcutsSrc, /settings\.shortcuts\.group\.dialogs/);
-
-    // Every tr(...) / t(...) key referenced across all 4 files exists in canonical EN_LOCALE
+  it("resolves every composer locale key in en, and in all 8 catalogs with matching placeholders", async () => {
+    const { LOCALE_CATALOGS } = await import("../mods/arbor-status/core/i18n.js");
     const enKeys = new Set(Object.keys(EN_LOCALE));
+    const used = new Set();
     const missing = [];
-    for (const [name, src] of [
-      ["settings-dialog.js", dialogSrc],
-      ["settings-canopy.js", canopySrc],
-      ["settings-shortcuts.js", shortcutsSrc],
-      ["core/canopy-composer.js", composerSrc],
-    ]) {
+    for (const file of COMPOSER_FILES) {
+      const src = read(statusDir, file);
       for (const m of src.matchAll(/\b(?:tr(?:\.t)?\s*\(\s*|t\s*\([^,]+,\s*)["']([a-z][a-z0-9_.-]+)["']/g)) {
-        if (!enKeys.has(m[1])) missing.push(`${name}: ${m[1]}`);
+        used.add(m[1]);
+        if (!enKeys.has(m[1])) missing.push(`${file}: ${m[1]}`);
+      }
+      for (const m of src.matchAll(/["'](canopy\.chip\.[a-z0-9_.-]+)["']/g)) {
+        used.add(m[1]);
+        if (!enKeys.has(m[1])) missing.push(`${file}: ${m[1]}`);
       }
       for (const m of src.matchAll(/\btr\.count\s*\(\s*["']([a-z][a-z0-9_.-]+)["']/g)) {
-        if (!enKeys.has(`${m[1]}.one`) || !enKeys.has(`${m[1]}.other`)) {
-          missing.push(`${name}: ${m[1]}.one/.other`);
+        for (const k of [`${m[1]}.one`, `${m[1]}.other`]) {
+          used.add(k);
+          if (!enKeys.has(k)) missing.push(`${file}: ${k}`);
         }
       }
     }
+    assert.ok(used.size >= 30, `expected >= 30 composer keys, found ${used.size}`);
     assert.deepEqual(missing, [], `missing EN_LOCALE keys:\n${missing.join("\n")}`);
+
+    const placeholders = (text) => [...String(text).matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+    assert.equal(Object.keys(LOCALE_CATALOGS).length, 8);
+    for (const [code, catalog] of Object.entries(LOCALE_CATALOGS)) {
+      for (const key of used) {
+        if (!enKeys.has(key)) continue;
+        assert.equal(typeof catalog[key], "string", `${code} lacks ${key}`);
+        assert.deepEqual(placeholders(catalog[key]), placeholders(EN_LOCALE[key]), `${code} ${key} placeholders`);
+      }
+    }
   });
 });

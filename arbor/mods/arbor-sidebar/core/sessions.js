@@ -1,32 +1,13 @@
 // Tab-scoped Session rows for the sidebar: enriches the Session Projection (lead pane, title,
-// status, Split Panes) with cwd, branch, focus, Child Terminals, and stable lastMeaningfulTime
-// tracking. Zero GPUI / Herdr runtime imports.
+// status, Split Panes) with cwd, branch, focus, Child Terminals, and the core-shared Last State
+// Change (ADR 0018). Zero GPUI / Herdr runtime imports.
 
 import { buildChildTerminalTree, describeAttentionStatus } from "./attention.js";
 import { DEFAULT_LOCALE, formatRelativeAge, t } from "./i18n.js";
 import { normalizePath } from "./path-tree.js";
 import { projectSession } from "./session-projection.js";
 import { sessionStateStamp } from "./session-read.js";
-
-export function updateMeaningfulTime(tracker, key, status, title, initialTime, now) {
-  const prev = tracker.get(key);
-  if (!prev) {
-    const seeded = Number.isFinite(initialTime) && initialTime > 0 ? initialTime : now;
-    tracker.set(key, { status, title, lastMeaningfulTime: seeded });
-    return seeded;
-  }
-
-  const isViewSettlement = prev.status === "done" && status === "idle";
-  const statusChanged = status !== prev.status && !isViewSettlement;
-  const titleChanged = title !== prev.title && !isViewSettlement;
-
-  prev.status = status;
-  prev.title = title;
-  if (statusChanged || titleChanged) {
-    prev.lastMeaningfulTime = now;
-  }
-  return prev.lastMeaningfulTime;
-}
+import { compareByLastStateChange, lastStateChangeOf } from "./last-state-change.js";
 
 export function formatDuration(ms) {
   if (!Number.isFinite(ms) || ms < 0) return "";
@@ -121,9 +102,10 @@ export function buildWorkspaceSessions({
   for (const sp of spaceEntries) {
     for (const tab of sp.tabs ?? []) {
       const tabPanes = panesByTab.get(tab.id) ?? [];
+      const tabAgents = tabAgentsFor(tab.id, tabPanes);
       const projection = projectSession(tab, {
         panes: tabPanes,
-        agents: tabAgentsFor(tab.id, tabPanes),
+        agents: tabAgents,
         focused,
         explicitName: explicitTabNames?.get?.(tab.id) ?? null,
         labels,
@@ -165,39 +147,38 @@ export function buildWorkspaceSessions({
         typeof leadAgent?.since === "number" && Number.isFinite(leadAgent.since) && leadAgent.since > 0
           ? leadAgent.since
           : null;
-      const initialTime = agentSince ?? tab.changed_at ?? tab.settled_at ?? tab.working_since ?? now;
-      const lastMeaningfulTime = updateMeaningfulTime(
-        activityTracker,
-        tab.id,
-        aggStatus,
-        title,
-        initialTime,
-        now,
-      );
-      const tracked = activityTracker.get(tab.id);
-      if (tracked) {
-        if (aggStatus === "working") {
-          tracked.workingSince =
-            Number.isFinite(tab.working_since) && tab.working_since > 0
-              ? tab.working_since
-              : (tracked.workingSince ?? agentSince ?? now);
-          tracked.durationMs = null;
-        } else if (aggStatus === "done") {
-          const endTs =
-            Number.isFinite(tab.changed_at) && tab.changed_at > 0 ? tab.changed_at : now;
-          const startTs =
-            Number.isFinite(tab.working_since) && tab.working_since > 0
-              ? tab.working_since
-              : tracked.workingSince;
-          if (Number.isFinite(startTs) && endTs > startTs && tracked.durationMs == null) {
-            tracked.durationMs = endTs - startTs;
-          }
-          tracked.workingSince = null;
-        } else if (aggStatus === "idle") {
-          tracked.workingSince = null;
-          tracked.durationMs = null;
-        }
+      // The tracker only measures working durations; it never orders anything (ADR 0018).
+      let tracked = activityTracker.get(tab.id);
+      if (!tracked) {
+        tracked = {};
+        activityTracker.set(tab.id, tracked);
       }
+      tracked.seenAt = now;
+      if (aggStatus === "working") {
+        tracked.workingSince =
+          Number.isFinite(tab.working_since) && tab.working_since > 0
+            ? tab.working_since
+            : (tracked.workingSince ?? agentSince ?? now);
+        tracked.durationMs = null;
+      } else if (aggStatus === "done") {
+        const endTs =
+          Number.isFinite(tab.changed_at) && tab.changed_at > 0 ? tab.changed_at : now;
+        const startTs =
+          Number.isFinite(tab.working_since) && tab.working_since > 0
+            ? tab.working_since
+            : tracked.workingSince;
+        if (Number.isFinite(startTs) && endTs > startTs && tracked.durationMs == null) {
+          tracked.durationMs = endTs - startTs;
+        }
+        tracked.workingSince = null;
+      } else if (aggStatus === "idle") {
+        tracked.workingSince = null;
+        tracked.durationMs = null;
+      }
+
+      // Last State Change (ADR 0018): shared by every client; null for plain terminals.
+      const lastStateChangeAt = lastStateChangeOf(tabAgents);
+      const stateAgeMs = lastStateChangeAt === null ? null : Math.max(0, now - lastStateChangeAt);
 
       const paneCount = Math.max(tab.panes ?? 0, tabPanes.length, splitPanes.length, 1);
       const expandableSplit = splitPanes.length > 1;
@@ -220,7 +201,6 @@ export function buildWorkspaceSessions({
         aggStatus === "blocked" && typeof resolveBlockedSnippet === "function"
           ? resolveBlockedSnippet(terminalInfo, {
               address: terminalAddr,
-              lastMeaningfulTime,
               leadSeq: leadAgent?.seq ?? splitAgents[0]?.seq ?? 0,
               locale,
             })
@@ -317,27 +297,21 @@ export function buildWorkspaceSessions({
         splitExpanded,
         splitPanes,
         splitAgents,
-        lastMeaningfulTime,
+        lastStateChangeAt,
         doneStamp,
         durationMs: tracked?.durationMs ?? null,
         workingSince: aggStatus === "working" ? (tracked?.workingSince ?? null) : null,
         tabWorkingSince:
           Number.isFinite(tab.working_since) && tab.working_since > 0 ? tab.working_since : null,
-        elapsedMs: Math.max(0, now - lastMeaningfulTime),
-        relativeAge: formatRelativeAge(locale, Math.max(0, now - lastMeaningfulTime)),
-        elapsedLabel: formatDuration(Math.max(0, now - lastMeaningfulTime)),
+        elapsedMs: stateAgeMs,
+        relativeAge: stateAgeMs === null ? null : formatRelativeAge(locale, stateAgeMs),
+        elapsedLabel: stateAgeMs === null ? null : formatDuration(stateAgeMs),
         leadSeq,
       });
     }
   }
 
-  sessions.sort(
-    (a, b) =>
-      b.lastMeaningfulTime - a.lastMeaningfulTime ||
-      b.leadSeq - a.leadSeq ||
-      a.tabIndex - b.tabIndex ||
-      a.tabId.localeCompare(b.tabId),
-  );
+  sessions.sort(compareByLastStateChange);
 
   return sessions;
 }

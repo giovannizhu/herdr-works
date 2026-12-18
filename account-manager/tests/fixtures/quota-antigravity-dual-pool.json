@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "fetchedAt": 1733800000000,
+  "harnesses": {
+    "antigravity": {
+      "accounts": [
+        {
+          "id": "default",
+          "source": "antigravity-cli",
+          "status": "ok",
+          "plan": "",
+          "windows": [
+            {
+              "id": "gemini-5h",
+              "label": "5h",
+              "usedPct": 95,
+              "resetsAt": 1893474000000,
+              "group": "Gemini Models"
+            },
+            {
+              "id": "gemini-weekly",
+              "label": "weekly",
+              "usedPct": 38,
+              "resetsAt": 1894060800000,
+              "group": "Gemini Models"
+            },
+            {
+              "id": "3p-5h",
+              "label": "5h",
+              "usedPct": 20,
+              "resetsAt": 1893474000000,
+              "group": "Claude and GPT models"
+            },
+            {
+              "id": "3p-weekly",
+              "label": "weekly",
+              "usedPct": 30,
+              "resetsAt": 1894060800000,
+              "group": "Claude and GPT models"
+            }
+          ],
+          "retryAfterMs": null,
+          "errorCode": null
+        },
+        {
+          "id": "acc2",
+          "source": "antigravity-cli",
+          "status": "ok",
+          "plan": "",
+          "windows": [
+            {
+              "id": "gemini-5h",
+              "label": "5h",
+              "usedPct": 15,
+              "resetsAt": 1893477600000,
+              "group": "Gemini Models"
+            },
+            {
+              "id": "gemini-weekly",
+              "label": "weekly",
+              "usedPct": 12,
+              "resetsAt": 1894068000000,
+              "group": "Gemini Models"
+            },
+            {
+              "id": "3p-5h",
+              "label": "5h",
+              "usedPct": 92,
+              "resetsAt": 1893477600000,
+              "group": "Claude and GPT models"
+            },
+            {
+              "id": "3p-weekly",
+              "label": "weekly",
+              "usedPct": 60,
+              "resetsAt": 1894068000000,
+              "group": "Claude and GPT models"
+            }
+          ],
+          "retryAfterMs": null,
+          "errorCode": null
+        },
+        {
+          "id": "work",
+          "source": "antigravity-cli",
+          "status": "unavailable",
+          "plan": "",
+          "windows": [],
+          "retryAfterMs": null,
+          "errorCode": "not_signed_in"
+        }
+      ],
+      "suggestion": {
+        "fromAccount": "default",
+        "toAccount": "acc2",
+        "toUsedPct": 15,
+        "window": {
+          "id": "gemini-5h",
+          "label": "5h",
+          "usedPct": 95,
+          "resetsAt": 1893474000000,
+          "group": "Gemini Models"
+        }
+      }
+    }
+  }
+}

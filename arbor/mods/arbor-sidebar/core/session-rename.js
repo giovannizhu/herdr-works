@@ -185,7 +185,9 @@ export function createSessionRenameCoordinator(host = {}, deps = {}) {
       home: home || host.home?.() || "",
     });
     const id = located?.conversationId ?? "";
-    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id : null;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return null;
+    // The registry that holds the pid names the Account the agent runs under (Account Restart).
+    return { id, accountId: located.accountId ?? null, accountRoot: located.accountRoot ?? null };
   }
 
   /** Epoch ms when the live foreground process started on its host, or null when unknown. */
@@ -201,13 +203,18 @@ export function createSessionRenameCoordinator(host = {}, deps = {}) {
     const term = terminals.find((t) => t.address === located.address);
     // Claude's per-process registry is exact, even for fresh Sessions sharing a folder.
     if (located.programKey === "claude" && term?.foreground?.pid) {
-      const id = await claudePidSessionId(
+      const registered = await claudePidSessionId(
         located.machine,
         term.foreground.pid,
         snapshot.window?.platform ?? "",
         snapshot.home ?? "",
       );
-      if (id) return { resumeSessionId: id, reason: "explicit" };
+      if (registered) {
+        const owner = registered.accountId
+          ? { accountId: registered.accountId, ...(registered.accountRoot ? { accountRoot: registered.accountRoot } : {}) }
+          : {};
+        return { resumeSessionId: registered.id, reason: "explicit", ...owner };
+      }
     }
     const explicit = terminalArgvResumeId(term, located.programKey);
     if (explicit) return { resumeSessionId: explicit, reason: "explicit" };

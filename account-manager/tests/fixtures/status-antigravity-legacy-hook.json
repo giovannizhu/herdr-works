@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "cliVersion": "0.1.0",
+  "platform": "macos",
+  "headless": false,
+  "harnesses": {
+    "antigravity": {
+      "id": "antigravity",
+      "displayName": "Antigravity",
+      "installed": true,
+      "binaryPath": "/Users/dev/.local/bin/agy",
+      "defaultHome": "/Users/dev/.gemini/antigravity-cli",
+      "profilesRoot": "/Users/dev/.gemini/agy-profiles",
+      "pointerPath": "/Users/dev/.gemini/agy-profiles/selected",
+      "activeAccount": "default",
+      "activePointer": {
+        "state": "ok",
+        "value": "default",
+        "detail": ""
+      },
+      "capabilities": {
+        "quota": true,
+        "shellInit": true,
+        "shim": true,
+        "loginPty": true,
+        "liveSessions": true,
+        "magpieLinks": false,
+        "apiEndpoints": false
+      },
+      "routing": {
+        "mode": "explicit-only",
+        "healthy": true,
+        "shell": "zsh",
+        "shellHookDetected": false,
+        "shellHookActive": false,
+        "shellProbed": false,
+        "claudeCommandType": "",
+        "shellHookNeedsUpgrade": true,
+        "shimInstalled": false,
+        "shimPath": "/Users/dev/.gemini/agy-profiles/bin/agy",
+        "resolvedCommand": "/Users/dev/.local/bin/agy",
+        "warningCode": "shell_hook_upgrade_needed",
+        "warningDetail": "managed Shell Hook in /Users/dev/.zshrc does not initialize antigravity; run 'herdr-accounts routing hook install' to upgrade in place"
+      },
+      "accounts": [
+        {
+          "id": "default",
+          "kind": "oauth-profile",
+          "label": "Default",
+          "isDefault": true,
+          "status": "ready",
+          "configDir": "/Users/dev/.gemini/antigravity-cli",
+          "loggedIn": true,
+          "credentialSource": "keychain",
+          "email": "agy-primary@example.com",
+          "org": "",
+          "plan": "",
+          "identitySubtitle": "agy-primary@example.com",
+          "syncState": "source",
+          "capabilities": {
+            "canSetDefault": true,
+            "canLaunchTab": true,
+            "canSignIn": true,
+            "canSync": false,
+            "canRemove": false,
+            "canProbeQuota": true
+          },
+          "liveSessions": [],
+          "lastLaunchedAt": ""
+        }
+      ],
+      "compatibility": {
+        "compatible": true
+      },
+      "suggestion": null
+    },
+    "claude": {
+      "id": "claude",
+      "displayName": "Claude Code",
+      "installed": true,
+      "binaryPath": "/Users/dev/.local/bin/claude",
+      "defaultHome": "/Users/dev/.claude",
+      "profilesRoot": "/Users/dev/.claude-profiles",
+      "pointerPath": "/Users/dev/.claude-profiles/selected",
+      "activeAccount": "default",
+      "activePointer": {
+        "state": "ok",
+        "value": "default",
+        "detail": ""
+      },
+      "capabilities": {
+        "quota": true,
+        "shellInit": true,
+        "shim": true,
+        "loginPty": true,
+        "liveSessions": true,
+        "magpieLinks": false,
+        "apiEndpoints": true
+      },
+      "routing": {
+        "mode": "shell-init",
+        "healthy": true,
+        "shell": "zsh",
+        "shellHookDetected": true,
+        "shellHookActive": false,
+        "shellProbed": false,
+        "claudeCommandType": "",
+        "shimInstalled": false,
+        "shimPath": "/Users/dev/.claude-profiles/bin/claude",
+        "resolvedCommand": "/Users/dev/.local/bin/claude",
+        "warningCode": null,
+        "warningDetail": null
+      },
+      "accounts": [
+        {
+          "id": "default",
+          "kind": "oauth-profile",
+          "label": "Default",
+          "isDefault": true,
+          "status": "needs_auth",
+          "configDir": "/Users/dev/.claude",
+          "loggedIn": false,
+          "credentialSource": "",
+          "email": "",
+          "org": "",
+          "plan": "",
+          "identitySubtitle": "",
+          "syncState": "source",
+          "capabilities": {
+            "canSetDefault": true,
+            "canLaunchTab": true,
+            "canSignIn": true,
+            "canSync": false,
+            "canRemove": false,
+            "canProbeQuota": true
+          },
+          "liveSessions": [],
+          "lastLaunchedAt": ""
+        }
+      ],
+      "magpie": {
+        "state": "absent",
+        "detail": "",
+        "launchSettings": "missing",
+        "gateway": "unknown",
+        "orphans": []
+      },
+      "suggestion": null
+    }
+  }
+}
