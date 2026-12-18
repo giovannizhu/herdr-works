@@ -19,7 +19,11 @@
 <p align="center">
   <a href="#works">Works</a> ·
   <a href="#arbor">Arbor</a> ·
-  <a href="#companion-and-standalone-works">More works</a> ·
+  <a href="#account-manager">Account Manager</a> ·
+  <a href="#agy-auto-resume">Agy Auto Resume</a> ·
+  <a href="#status-bar-editor">Status Bar Editor</a> ·
+  <a href="#translate">Translate</a> ·
+  <a href="#voice">Voice</a> ·
   <a href="#install">Install</a> ·
   <a href="#how-every-work-is-built">How they are built</a> ·
   <a href="LICENSE">MIT</a>
@@ -31,124 +35,136 @@
 
 | Work | Kind | What it does |
 | :--- | :--- | :--- |
-| [**Arbor**](arbor/RECIPE.md) | Layout, 5 mods, suggested keys | One workspace for running many coding agents across machines: a directory and worktree tree, To-Do follow-up queue, Focus Dock, transcript-fed Peek Windows, composable Canopy telemetry, extensible Settings, and one-click session resume. |
-| [**Arbor Peek**](arbor-peek/RECIPE.md) | Standalone mod (`arbor-toast`) | Arbor's session toasts, live answerable Peek Windows, and silent desktop notifications packaged for any Herdr layout. |
-| [**Arbor Canopy**](arbor-canopy/RECIPE.md) | Standalone mods (`arbor-pane`, `arbor-status`) | Arbor's 18-chip pane header and bottom status bar with shared telemetry, opt-in Account Usage, and its standalone bar composer for any Herdr layout. |
-| [**Account Manager**](account-manager/RECIPE.md) | Mod + Go executable | Switch isolated Claude Code and Antigravity (`agy`) accounts across local and remote machines without touching `~/.claude` or `~/.gemini/antigravity-cli`, compare quota snapshots, route launches, and restart Arbor sessions under their own account. Ships `herdr-accounts`. |
-| [**Agy Auto Resume**](agy-auto-resume/RECIPE.md) | Mod + Go Host Daemon | Watches Antigravity (`agy`) sessions on local and remote hosts via Stop Hooks and automatically sends `continue` after quota or rate-limit windows reset, even while your laptop sleeps or Herdr is closed. Ships `herdr-agy-resume`. |
-| [**Status Bar Editor**](status-bar-editor/RECIPE.md) | Standalone workbench mod | Visual drag-and-drop editor with live resizable ANSI preview, diff-confirmed Apply, backups, and shared Snapshots for global Claude Code, Antigravity, Codex, and Pi status bars across local and remote SSH machines. |
-| [**Translate**](translate/RECIPE.md) | Floating mod, suggested keys | Row-aligned terminal translation Loupe over the focused agent: reads prose in your language while keeping code, diffs, and paths untouched, translates replies back to English, and answers permission menus in place using your own Google Cloud credentials. |
-| [**Voice**](voice/RECIPE.md) | Floating & settings mods, suggested keys | Local, private speech dictation into coding agents on macOS via `whisper.cpp`: live Preview while you talk, pause-to-paste segments without touching clipboard history, one-click setup, and a built-in model manager. |
+| [**Arbor**](arbor/RECIPE.md) | Layout, 5 mods, suggested keys | Complete workspace for running many coding agents across machines: spatial directory/worktree tree, cross-project Focus Dock, transcript-fed Peek Windows, Canopy telemetry bars, and one-click session resume. |
+| [**Arbor Peek**](arbor-peek/RECIPE.md) | Standalone mod (`arbor-toast`) | Arbor's agent toasts, floating PiP Peek Windows, and unfocused desktop notifications packaged for any Herdr layout. |
+| [**Arbor Canopy**](arbor-canopy/RECIPE.md) | Standalone mods (`arbor-pane`, `arbor-status`) | Arbor's composable pane header and status bar (18 chips + drag-and-drop composer) packaged for any Herdr layout. |
+| [**Account Manager**](account-manager/RECIPE.md) | Mod + Go executable | Switch isolated Claude Code and Antigravity CLI (`agy`) accounts across local and remote machines, compare quota windows, route launches via Shell Hook or PATH Shim, and run Magpie Links or custom API Endpoints. Ships `herdr-accounts` ([why](account-manager/docs/adr/0001-go-single-binary-host-engine-and-harness-contract.md)). |
+| [**Agy Auto Resume**](agy-auto-resume/RECIPE.md) | Mod + Go Host Daemon | Watches Antigravity (`agy`) sessions via native Stop Hooks on local and remote hosts and sends `continue` when quota or rate-limit windows reset, even while asleep or with Herdr closed. Ships `herdr-agy-resume` ([why](agy-auto-resume/docs/adr/0001-host-daemon-is-a-go-binary.md)). |
+| [**Status Bar Editor**](status-bar-editor/RECIPE.md) | Standalone workbench mod | Visual drag-and-drop editor, resizable live ANSI preview, diff-confirmed multi-Target Apply, backups, and shared Snapshots for Claude Code, Antigravity CLI, Codex CLI, and Pi status bars on local and remote hosts. |
+| [**Translate**](translate/RECIPE.md) | Floating mod, suggested keys | Floating, row-aligned terminal translation Loupe and reply Composer powered by your own Google Cloud Translation credentials, leaving inline code, diffs, and prompts untouched. |
+| [**Voice**](voice/RECIPE.md) | Floating & settings mods, suggested keys | Local, private macOS dictation into a coding agent's input box via `whisper.cpp` and Silero VAD, with live Preview, pause-to-paste Segments, project-aware Vocabulary Hints, and a built-in model manager. |
 
-Each work lives in its own folder and installs independently. Works with an Arbor Settings tab (`Account Manager`, `Agy Auto Resume`, `Status Bar Editor`, and `Voice`) also embed automatically inside **Arbor Settings** when Arbor is installed.
+Each work lives in its own folder and installs independently. Works with an Arbor Settings tab (`Account Manager`, `Agy Auto Resume`, `Status Bar Editor`, `Translate`, and `Voice`) also embed automatically inside **Arbor Settings** when Arbor is installed.
 
 ## Arbor
 
-**A calm workspace for running many coding agents at once.**
+**A calm workspace for running many coding agents across machines.**
 
-Ten agents across three machines turn a flat tab bar into noise and scatter context across separate lists. Arbor replaces Herdr's sidebar, tab bar, pane header, footer, and toasts with five coordinated mods that share one model of where your code lives and which agent needs you.
+Arbor replaces Herdr's sidebar, tab bar, pane header, footer, and notification toasts with five coordinated mods (`arbor-sidebar`, `arbor-dock`, `arbor-pane`, `arbor-status`, `arbor-toast`) sharing one model of where your code lives and which agent needs you.
 
-| What breaks at scale | How Arbor solves it |
-| :--- | :--- |
-| Spaces and agents sit in separate lists, and closing the last terminal deletes the space | **One spatial tree** (`Machine › folder › repository › branch › session`) keeps repositories in place as zero-process Dormant Workspaces with full resume history. |
-| Jumping between active tasks across repos means hunting through folders | **A decoupled Focus Dock** on top holds only your pinned items and visited tabs across every project and machine, with `< >` history, previous-session ping-pong, and an MRU switcher. |
-| Checking a blocked agent means switching context or squinting at a cramped terminal modal | **Transcript-fed Peek Windows** show your last prompt, numbered permission choices (`1–9`, `Enter`, `Esc`), or the finished Markdown reply, with a one-line reply box right below. |
-| Separate status lines, badges, and alerts compete for attention with conflicting colors | **Four consistent states** (`Needs you`, `Working`, `Done`, `Idle`) look identical on every surface; color is spent only on attention and one project accent per Git repository. |
-| Multiple panes duplicate hardware probes or read credentials behind your back | **Canopy** puts 18 composable chips behind one shared Telemetry Hub: unplaced chips run no probes, hidden windows pause polling, and Account Usage is off by default (zero network calls). |
-| Busy agents get closed by mistake, and renamed sessions vanish on restart | **Two-step `End?` guards** protect live agents everywhere, archiving lists active agents before closing, `Restart agent` resumes in place, and renames persist on the host and in agent history. |
-
-### Spatial tree on the left, Focus Dock on top
-
-Arbor separates **where code lives** (the left tree, which never moves a project out of its folder) from **what you are working on now** (the top Focus Dock, which follows you across directories and machines).
-
-- **Filesystem and worktree hierarchy.** Sessions file under `Machine › folder › repository › branch` on local and remote hosts. Linked Git worktrees group under their main repository instead of scattering by worktree path, and single-child directory chains fold into one line (like `~/work/platform/`).
-- **Zero-process Dormant Workspaces.** Closing every terminal in a repository leaves it dimmed in the tree at zero background process cost, ready to relaunch in one click or resume past conversations. Archiving hides a Workspace without touching files on disk.
-- **Split Panes and Child Terminals visible in place.** Multi-pane sessions expand by default so every pane is individually focusable, renamable, or detachable. Background Child Terminals nest under the pane that started them.
-- **Focus Dock, single-row or multi-row.** Pinned Workspaces, Branch Groups, and Sessions lead the dock (and rise to the top of their own parent in the tree without leaving it); visited Dock Tabs stay on the right until you close them, and closing a tab never stops the session. Switch between a wheel-pannable single row and full-width multi-row packing (up to 3 rows). Multi-pane tabs show per-pane status dots (`● ● ●`) and split-aware hover cards to jump to or detach any pane directly.
-- **Fast movement across every machine.** Move with browser-style `< >` Back/Forward history, one-key previous-session ping-pong, an MRU switcher, a `Needs you`-first **Quick Switcher**, and a cross-machine **Folder Navigator** that browses and creates folders on local or remote hosts.
-- **Narrow Rail or hidden sidebar.** Drag the sidebar below `160 px` to collapse it into a strip of one-click session buttons grouped by project accent bracket, or set Herdr's `Settings > Look` sidebar option to hide it with a restore button in the Focus Dock.
-
-<p align="center">
-  <img src="docs/media/quick-switcher.png" alt="Arbor's spatial directory tree and Focus Dock behind the Quick Switcher dialog, which ranks agents needing attention first above Workspaces and Sessions, with a Folder Navigator tab beside it." width="100%">
-</p>
-
-### Attention and Peek Windows
-
-- **One attention language everywhere.** `Needs you`, `Working`, `Done`, and `Idle` use the same glyphs and theme tokens in the tree, Inbox, Narrow Rail, Focus Dock, pane header, status bar, toasts, and macOS Dock badge or window title. Steady chrome stays neutral so alerts stand out immediately.
-- **Inbox with Mark as read, plus a self-hiding To-Do queue.** An optional Inbox at the top of the tree lists blocked agents (with what they asked) above unseen finished sessions; marking an item as read clears it from every counter until its state changes again. Alongside it, an orthogonal **To-Do** section holds sessions you queue for follow-up (via right-click menu or drag-and-drop in the tree, Focus Dock, or Narrow Rail), stays hidden when empty, and auto-clears as an agent moves forward or closes.
-- **In-App Toasts and silent System Notifications.** Arbor stacks notification cards in the bottom-right corner with click-to-focus, hover-pause, and one-click Peek. When Herdr is unfocused, high-signal events also mirror silently to macOS Notification Center (with click-to-focus when `terminal-notifier` is installed, and zero-install `osascript` fallback) and Windows or WSL Action Center, keeping Herdr's native `Settings > Alerts` as the sole sound source. Toggle or test delivery in Settings.
-- **Transcript-fed Peek Windows.** Instead of shrinking a full TUI into a cramped box, each Peek Window reads the agent's transcript (Claude Code JSONL, Codex rollouts, Antigravity transcripts, or a cleaned screen tail for other programs) and renders your last prompt, the active tool or held permission menu, or the finished reply as selectable Markdown. Answer prompts with `1–9`, `Enter`, or `Esc`, or type an instruction in the reply box below without leaving your current workspace. Multiple Peek Windows float side by side, resize automatically to keep choices visible, suppress duplicate toasts for that terminal while open, and close themselves when the terminal ends. Headless Child Terminals also open in Peek with one-click promote to a full session.
+- **Spatial tree & Focus Dock**: Files sessions under `Machine › folder › repository › branch` with linked Git worktrees grouped together, zero-process Dormant Workspaces, an optional Inbox and `To-Do` follow-up queue, a collapsible Narrow Rail, Quick Switcher, and cross-machine Folder Navigator. On top, a decoupled single- or multi-row **Focus Dock** holds pinned items and visited tabs across projects with `< >` history, previous-session ping-pong, and an MRU switcher.
+- **Attention & Peek Windows**: Four consistent states (`Needs you`, `Working`, `Done`, `Idle`) appear identically across every surface. Stacked toasts and silent unfocused OS notifications pair with transcript-fed floating **Peek Windows** where you read replies, answer permission menus (`1–9`, `Enter`, `Esc`), or send a quick reply without leaving your current tab.
+- **Resume, rename, restart & drag-split**: Browse per-workspace Claude Code, Codex, and Antigravity history for one-click resume, restart an agent in place without losing panes or pins, sync renames across devices and agent history, drag sessions across regions to split 4 ways or detach panes, and stay protected by two-step `End?` guards on active agents.
+- **Canopy telemetry bars**: Arrange **18 composable chips** (program, branch, model, context, cost, agent status, host load, Git sync, opt-in Account Usage) across the pane header and bottom status bar from `Arbor Settings → Bars & Detectors`, backed by one shared Telemetry Hub with zero duplicate probes and zero network calls unless Account Usage is placed.
+- **Multi-machine, native look & 8 languages**: First-class remote `herdr-core` hosts, consistent per-repo project accents across devices, light/dark theme and Flush pane support, TUI header color fusion, and live switching across 8 languages (English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch).
 
 <p align="center">
   <img src="arbor/docs/media/peek.gif" alt="An agent in another workspace asks for permission. A toast appears in the corner, Peek opens the agent's prompt in a floating window, and choosing Yes sends the agent back to work without leaving the current session." width="100%">
 </p>
 
-### Resume, rename, restart, and arrange
+> **Use Peek or Canopy standalone:** Don't want the full Arbor layout? Install [**Arbor Peek**](arbor-peek/RECIPE.md) (`arbor-toast`) for agent toasts and floating Peek Windows, or [**Arbor Canopy**](arbor-canopy/RECIPE.md) (`arbor-pane`, `arbor-status`) for the 18-chip telemetry bars and drag-and-drop composer on any Herdr layout.
 
-- **Session History per Workspace.** Right-click any active or dormant Workspace to browse its past Claude Code, Codex, and Antigravity conversations with branch and age. One click runs `claude --resume`, `codex resume`, or `agy --resume` in that folder.
-- **Restart agent in place (with Account attribution).** From the Session menu, `Restart agent` sends `SIGTERM` to the foreground agent and resumes the same conversation inside the same shell, keeping your tab, split panes, pins, and title intact. When [Account Manager](account-manager/RECIPE.md) is installed on that machine, Claude Code sessions restart under their own attributed Account even after you switch the active account, with a `Restart with account ▸` submenu to pick another.
-- **Names that survive everywhere.** Double-click any Session, Split Pane, or history entry to rename it. The name saves on the machine running the agent (so every Herdr window attached to that `herdr-core` stays in sync) and writes through into the agent's own title store when the conversation id is certain, so `--resume` pickers display it too.
-- **Cross-region drag and drop.** Drag a Session or Split Pane from the Focus Dock, tree, or any pane header onto a pane edge to split 4 ways, onto the center to switch or swap, onto `Pinned Items` to pin at an exact slot, or out into the sidebar or Focus Dock to detach a split pane into its own session. Escape or right-click cancels. Every pane header also includes a contextual **+ New** button for that pane's Workspace, plus split right, split down, zoom, and close.
-- **Live-agent safety guards.** Clicking `×` on a `Working` or `Needs you` row in the sidebar or pane header arms an inline two-step `End?` pill instead of stopping the agent on one click; archiving a Workspace with active agents lists the running or waiting sessions and asks before closing.
+Suggested terminal-safe keybindings ship in [`arbor/keys.json`](arbor/keys.json) (`Cmd+[` / `Cmd+]` or `Alt+←` / `Alt+→` for history, `Ctrl+Shift+Tab` for previous session, `Ctrl+Tab` for MRU).
 
-<p align="center">
-  <img src="docs/media/drag-split.png" alt="Dragging the cargo test tab from the Focus Dock over an active Claude Code pane reveals Arbor's five-zone split guide (Split Top, Split Left, Switch to Session, Split Right highlighted, and Split Bottom)." width="100%">
-</p>
+Read more: [`RECIPE.md`](arbor/RECIPE.md) · [architecture decisions](arbor/docs/adr/) · [glossary](arbor/GLOSSARY.md)
 
-### Canopy: composable telemetry bars
+---
 
-The pane header and bottom status bar are built from **18 Telemetry Chips**, each placeable on either bar or both:
+## Account Manager
 
-| Per pane (10) | Per window (8) |
-| :--- | :--- |
-| Program and title, Git branch with dirty mark, working folder, model and effort, context use, turn and elapsed time, tokens and estimated cost, process CPU and memory, agent status, account usage | Machine host (click for Multi-Machine Summary), CPU and RAM, disk, network, Git ahead / behind, agents needing you, account usage summary (click for provider breakdown), command palette shortcut |
+**Switch isolated Claude Code and Antigravity CLI accounts without touching your default config.**
 
-Start from a preset (`Quiet`, `Balanced`, `Single Bottom Bar`) and drag chips between bars in `Arbor Settings -> Bars & Detectors` — or open the same composer standalone via `Canopy: Customize Bars` (and the status bar gear) when using [Arbor Canopy](arbor-canopy/RECIPE.md) in another layout. All pane headers and the status bar share one in-memory **Telemetry Hub**, so ten open panes run zero duplicate collectors. Unplaced chips run no probes, unsupported chips collapse to `0 px` on plain shells, and probes pause while the window is hidden.
+Account Manager pairs a native GPUI switchboard with the static `herdr-accounts` Go executable so you can run multiple accounts side by side on local and remote machines while keeping `~/.claude` and `~/.gemini/antigravity-cli` untouched.
 
-Account Usage is opt-in. It normalizes Claude Code, Codex, and Antigravity subscription limits onto one used-% scale (`5h`, `7d`) with reset countdowns. Both quota chips default to off; with them off, Arbor reads zero credentials and makes zero network calls.
+- **Isolated Managed Profiles**: Each profile isolates credentials and live sessions while sharing conversation history, skills, and merged settings from your Default Account through Tiered Sharing. Sign in new profiles inside Herdr or launch any account directly in a new tab.
+- **Quota Snapshots & switch suggestions**: Compare `5h`/`7d` Claude windows and Antigravity dual-pool quotas (`Gemini Models`, `Claude and GPT models`) across machines, with group-aware switch suggestions when the active account nears its limit.
+- **Unified routing**: Route plain `claude` and `agy` launches via a marked Bash/Zsh/Fish Shell Hook or optional per-Harness PATH Shim, failing closed on broken pointers or incompatible binaries and exporting `HERDR_ACCOUNTS_ACCOUNT` for status lines and Arbor.
+- **Magpie Links & API Endpoints (Claude Code)**: Launch Magpie gateway Presets side by side with per-tier model overrides, or add custom API Endpoint accounts whose keys stay in macOS Keychain / host files and never enter the mod.
+- **Native fit**: Includes one-click local and remote binary install/update and opens as a docked panel, dialog, tab, or **Arbor Settings → Accounts** tab in 8 languages.
 
 <p align="center">
-  <img src="docs/media/canopy-studio.png" alt="Arbor Settings opened to Bars & Detectors, showing presets (Quiet, Balanced, Single Bottom Bar), interactive Pane Bar and Bottom Window Bar drag-and-drop zones around a drop-to-remove canvas, and the 18-detector tray." width="100%">
+  <img src="account-manager/preview.png" alt="Account Manager dialog showing Claude Code accounts, an API Endpoint account awaiting its key, and live Magpie Links with tier model mappings, gateway status, and 5h/7d quota bars." width="100%">
 </p>
 
-### Many machines, native Herdr fit
+Read more: [`RECIPE.md`](account-manager/RECIPE.md) · [architecture decisions](account-manager/docs/adr/) · [glossary](account-manager/GLOSSARY.md)
 
-- **Remote machines as first-class groups.** Connected `herdr-core` hosts appear in the tree with their own sessions, remote folder browsing, session history, machine health summary, and Peek Windows.
-- **Consistent project accents across devices.** Each Workspace derives its accent color from its Git `origin` remote (or `~`-relative path), so the same repository keeps the same color on your laptop, your server, and every Herdr window. Manual overrides sync across windows via the host sidecar and Herdr's `settings.json`.
-- **Native themes, Flush panes, and TUI header fusion.** Arbor inherits your Herdr light or dark theme and adopts native `Settings > Look` options, including square, edge-to-edge **Flush** panes and folded Child Terminals. When a full-screen terminal app paints its own background, the pane header matches it and adjusts text contrast automatically.
-- **Eight built-in languages and extensible Settings.** Ships in English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, and Deutsch, switchable live in Settings without restarting. Companion works can declare an `arborSettings` entry in `mod.json` to appear as native tabs inside Arbor Settings and inherit the active display language.
+---
 
-### What it is made of
+## Agy Auto Resume
 
-Five self-contained mods and one layout, plain JavaScript with no build step.
+**Automatically resume Antigravity (`agy`) sessions when quota or rate-limit windows reset.**
 
-| Mod | Where it sits |
-| :--- | :--- |
-| `arbor-sidebar` | Left: directory tree, Inbox, Narrow Rail, Quick Switcher, Folder Navigator, and Arbor Settings |
-| `arbor-dock` | Top: Focus Dock, session history, MRU switcher, and drag-drop commit executor |
-| `arbor-pane` | Each pane's Canopy header bar and contextual `+ New` launcher |
-| `arbor-status` | Bottom: Canopy status bar, Multi-Machine Summary, and Account Usage popup |
-| `arbor-toast` | Bottom right: In-App Toasts, Peek Windows, and unfocused System Notifications |
+Agy Auto Resume runs a lightweight `herdr-agy-resume` Host Daemon on each local or remote machine so rate-limited Antigravity sessions continue reliably even while your laptop sleeps or Herdr is closed.
 
-Suggested terminal-safe keybindings ship in [`arbor/keys.json`](arbor/keys.json) (not auto-merged; add the ones you want to your Herdr `keys.json`):
+- **Native Stop Hook + persistent queue**: Listens to Antigravity's Stop Hook (zero TUI scraping), persists each host's Resume Queue to disk, and verifies live terminal safety before sending `continue`.
+- **Multi-machine control panel**: Discovers Local and connected remote hosts with clear per-machine cards (`Ready`, `Paused`, `Setup needed`, `Not installed`, `Update needed`, `Offline`), live reset countdowns, per-host toggles, and single-session cancel.
+- **One-click setup & updates**: Installs the binary, registers the Stop Hook, and configures the OS user service (`launchd`, `systemd`, Windows Run) across macOS, Linux, native Windows, and remote SSH hosts—only when you click.
+- **Native fit**: Opens standalone as a dialog, tab, or right panel, or embeds inline as **Arbor Settings → Auto Resume** in 8 languages.
 
-| Keys | Action |
-| :--- | :--- |
-| <kbd>Cmd</kbd> <kbd>[</kbd> / <kbd>Cmd</kbd> <kbd>]</kbd>, or <kbd>Alt</kbd> <kbd>←</kbd> / <kbd>Alt</kbd> <kbd>→</kbd> | Back / forward through sessions |
-| <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Tab</kbd> | Jump to the previous session |
-| <kbd>Ctrl</kbd> <kbd>Tab</kbd> | Recent sessions switcher (MRU) |
+<p align="center">
+  <img src="agy-auto-resume/preview.png" alt="Agy Auto Resume dialog over Arbor showing the Local host in Ready state with its toggle enabled and two waiting Antigravity sessions counting down to their reset times." width="100%">
+</p>
 
-Read more: [`RECIPE.md`](arbor/RECIPE.md) (every command, file path, and network call) · [architecture decisions](arbor/docs/adr/) · [glossary](arbor/GLOSSARY.md)
+Read more: [`RECIPE.md`](agy-auto-resume/RECIPE.md) · [architecture decisions](agy-auto-resume/docs/adr/) · [glossary](agy-auto-resume/GLOSSARY.md)
 
-## Companion and standalone works
+---
 
-- [**Arbor Peek**](arbor-peek/RECIPE.md) — Packages `arbor-toast` on its own for any Herdr layout. Add `"toast": "arbor-toast"` to your layout root (and optionally the floating toast host) for session toasts, live answerable Peek Windows, and silent background desktop notifications, running in English on neutral defaults without the rest of Arbor.
-- [**Arbor Canopy**](arbor-canopy/RECIPE.md) — Packages `arbor-pane` and `arbor-status` for any Herdr layout. Mount one `"id": "status"` block with `arbor-status` to get 18 configurable telemetry chips across pane headers and the bottom bar, opt-in Account Usage, and the standalone `Canopy: Customize Bars` composer.
-- [**Account Manager**](account-manager/RECIPE.md) — Switch between isolated Claude Code and Antigravity CLI (`agy`) accounts across local and remote machines without touching `~/.claude` or `~/.gemini/antigravity-cli`. Compare `5h`/`7d` and dual-pool quota snapshots, route launches via unified Shell Hook or per-harness PATH Shim, sign in managed profiles inside Herdr, run Magpie gateway presets or API endpoint accounts with protected keys, get group-aware switch suggestions near limits, and embed as an `Accounts` tab in Arbor Settings. Ships the `herdr-accounts` Go executable ([why](account-manager/docs/adr/0001-go-single-binary-host-engine-and-harness-contract.md)).
-- [**Agy Auto Resume**](agy-auto-resume/RECIPE.md) — Runs a lightweight `herdr-agy-resume` Host Daemon ([why](agy-auto-resume/docs/adr/0001-host-daemon-is-a-go-binary.md)) on local and remote hosts to watch Antigravity (`agy`) Stop Hooks, queue rate-limited sessions on disk, and send `continue` safely when quota windows reset — even while your laptop sleeps or Herdr is closed. Embeds as an `Auto Resume` tab in Arbor Settings and follows Arbor's language.
-- [**Status Bar Editor**](status-bar-editor/RECIPE.md) — Visual workbench for global Claude Code, Antigravity CLI, Codex CLI, and Pi Coding Agent status bars on local and remote SSH machines (including native Windows Antigravity CLI). Drag and drop 27 telemetry segments with custom dividers or toggle Codex's 33 native items, drag-resize the live ANSI preview, review file diffs before applying, and roll back via host-scoped backups and shared Snapshots. Embeds as a `Status Bar` tab in Arbor Settings in 8 languages.
-- [**Translate**](translate/RECIPE.md) — A floating, draggable, edge-resizable Loupe over the focused terminal that paints English agent prose in your reading language row for row while letting inline code, paths, code blocks, diffs, and prompts pass through untouched. Write replies in your own language via the Composer (sent as English) and answer blocked permission menus in place, backed by your own Google Cloud Translation credentials (v2 key or v3 gcloud ADC), a local cache, and a monthly soft cap.
-- [**Voice**](voice/RECIPE.md) — Local, private dictation into coding agents on macOS. Hold or press `⇧⌘Space` (or the floating Capsule's mic) to see a live Preview as you talk; each pause pastes the recognized segment from a local `whisper.cpp` engine into the focused agent without pressing Enter or touching clipboard history. Includes one-click Homebrew setup, a 3-model manager (`190–874 MB`), custom vocabulary, and a tab in Arbor Settings.
+## Status Bar Editor
+
+**Visual workbench for Claude Code, Antigravity CLI, Codex CLI, and Pi status bars.**
+
+Design, preview, apply, snapshot, and restore global terminal status bars on `This computer` or connected remote SSH machines without hand-editing JSON, TOML, or shell scripts.
+
+- **Shared Profile & per-Target overrides**: Drag and drop from 27 live-preview telemetry segments across up to 3 dual-lane rows with customizable split dividers, or toggle and reorder all 33 native Codex `StatusLineItem` entries.
+- **Resizable live ANSI preview**: Drag-resize the terminal preview from `48` to `200` columns across 5 scenarios, and click **Run Real Test** to compare simulated and live output inline on the active host.
+- **Diff-confirmed Apply & rollback**: Every write is explicit, compare-and-swap safe, and diff-previewed before patching `~/.claude/settings.json`, `~/.gemini/antigravity-cli/settings.json`, `~/.codex/config.toml`, or Pi extensions—with automatic first-takeover Original Backups, rolling host-scoped history, and cross-host Named Snapshots.
+- **Multi-machine & Arbor fit**: Supports macOS, Linux, remote SSH hosts, and native Windows Antigravity CLI; opens as a dialog, full tab, or **Arbor Settings → Status Bar** quick-entry tab in 8 languages.
+
+<p align="center">
+  <img src="status-bar-editor/preview.png" alt="Status Bar Editor workbench showing the resizable 120-column live ANSI preview, 27-segment palette on the left, dual-lane drag-and-drop canvas in the center, and segment style inspector on the right." width="100%">
+</p>
+
+Read more: [`RECIPE.md`](status-bar-editor/RECIPE.md) · [architecture decisions](status-bar-editor/docs/adr/) · [glossary](status-bar-editor/GLOSSARY.md)
+
+---
+
+## Translate
+
+**Row-aligned terminal translation overlay that leaves code and diffs untouched.**
+
+Translate opens a floating Loupe over the focused terminal that renders agent prose in your reading language row for row while letting code blocks, diffs, and prompts show straight through.
+
+- **Floating Loupe & Yield interaction**: Toggle with `Cmd+Shift+Y` (macOS) or `Alt+Shift+T` (customizable in Settings), drag or resize from either edge, hold `Space` for X-Ray Peek, or click/scroll to step aside into a Paused Pill so the terminal takes direct input.
+- **Code-safe & interactive**: Inline code, paths, identifiers, and Protected Terms stay verbatim; code blocks, diffs, and tool summaries pass through untouched; blocked numbered permission menus turn into clickable translated cards; the **Composer** translates your replies back into English before sending.
+- **Private & cost-aware**: Uses your own Google Cloud Translation credentials (v2 API key or v3 gcloud ADC) kept on device, with a local LRU cache, streaming-tail settle delay, long-paragraph Cost Breaker, and a monthly Soft Cap warning.
+- **Standalone or in Arbor**: Runs on any Herdr layout and embeds its Settings panel as **Arbor Settings → Translate** when Arbor is installed.
+
+<p align="center">
+  <img src="translate/preview.png" alt="Translate Loupe floating over an agent terminal, displaying Chinese translations aligned row for row over prose while keeping code diffs and tool summaries verbatim, with the reply Composer translating a Chinese instruction to English below." width="100%">
+</p>
+
+Read more: [`RECIPE.md`](translate/RECIPE.md) · [architecture decisions](translate/docs/adr/) · [glossary](translate/GLOSSARY.md)
+
+---
+
+## Voice
+
+**Local, private dictation into your coding agent's input box (macOS).**
+
+Voice floats a compact **Capsule** pill over Herdr backed by a local `whisper.cpp` Engine on a Unix socket—audio never leaves your Mac.
+
+- **Hold or tap to dictate**: Press `⇧⌘Space` or the Capsule's mic (`350 ms` hold, or quick tap to stay listening) to watch a live Preview follow your words; each `0.7 s` pause pastes the finished Segment into the focused agent without pressing Enter or polluting clipboard history. If you switch panes mid-dictation, words wait safely as Pending Segments until you return.
+- **Project-aware accuracy & cleanup**: Seeds recognition with your Git branch, recently changed filenames, and custom Vocabulary; formats Simplified/Traditional Chinese to match macOS Language & Region and adds clean CJK/Latin spacing.
+- **One-click setup & model manager**: Installs missing Homebrew dependencies (`whisper.cpp`, `ffmpeg`) and checksum-verified speech/VAD models with live progress, lets you switch between three catalog models (`190–874 MB`) or reuse a matching model already on your Mac.
+- **Customizable Capsule & Arbor fit**: Pick from four pill sizes (`Mini`, `Narrow`, `Standard`, `Wide`), auto-hide while idle (`⌥⇧⌘Space`), rebind shortcuts in place, and open Voice Settings standalone or as **Arbor Settings → Voice** in 8 languages.
+
+<p align="center">
+  <img src="voice/preview.png" alt="Floating Voice Capsule pill listening over a terminal pane, showing the red stop button, live level meter, recognized preview text, and Target agent label." width="500">
+</p>
+
+Read more: [`RECIPE.md`](voice/RECIPE.md) · [architecture decisions](voice/docs/adr/) · [glossary](voice/GLOSSARY.md)
+
+---
 
 ## Install
 

@@ -19,7 +19,11 @@
 <p align="center">
   <a href="#作品">作品</a> ·
   <a href="#arbor">Arbor</a> ·
-  <a href="#配套与独立作品">更多作品</a> ·
+  <a href="#account-manager">Account Manager</a> ·
+  <a href="#agy-auto-resume">Agy Auto Resume</a> ·
+  <a href="#status-bar-editor">Status Bar Editor</a> ·
+  <a href="#translate">Translate</a> ·
+  <a href="#voice">Voice</a> ·
   <a href="#安装">安装</a> ·
   <a href="#每件作品怎么做">怎么做</a> ·
   <a href="LICENSE">MIT</a>
@@ -31,124 +35,136 @@
 
 | 作品 | 类型 | 做什么 |
 | :--- | :--- | :--- |
-| [**Arbor**](arbor/RECIPE.md) | 布局、5 个 mod、建议快捷键 | 面向多机、多编码 agent 的统一工作区：按目录和 worktree 归档的树、待办队列、跨项目 Focus Dock、直读对话记录的 Peek 窗口、可自由拼装的 Canopy 状态栏、可扩展设置页，以及一键 resume。 |
-| [**Arbor Peek**](arbor-peek/RECIPE.md) | 独立 mod（`arbor-toast`） | 将 Arbor 的会话通知、可直接批复的 Peek 窗口和静音桌面通知单独打包，适用于任意 Herdr 布局。 |
-| [**Arbor Canopy**](arbor-canopy/RECIPE.md) | 独立 mod（`arbor-pane`、`arbor-status`） | 将 Arbor 的 18 项可组合面板标题栏与底栏、共享遥测、可选账号用量以及独立栏位编排器打包给任意 Herdr 布局使用。 |
-| [**Account Manager**](account-manager/RECIPE.md) | Mod + Go 可执行程序 | 在本机与远程主机间切换相互隔离的 Claude Code 和 Antigravity（`agy`）账号，不改动 `~/.claude` 或 `~/.gemini/antigravity-cli`；支持对比额度快照、路由新会话、按原账号重启 Arbor 会话。附带 `herdr-accounts`。 |
-| [**Agy Auto Resume**](agy-auto-resume/RECIPE.md) | Mod + Go 后台守护进程 | 通过原生 Stop Hook 监听本机和远程主机上的 Antigravity（`agy`）会话，在额度或限流窗口重置后自动发送 `continue`，即使合盖休眠或关掉 Herdr 也能续跑。附带 `herdr-agy-resume`。 |
-| [**Status Bar Editor**](status-bar-editor/RECIPE.md) | 独立工作台 mod | 可视化拖拽编排 Claude Code、Antigravity、Codex 和 Pi 的全局终端状态栏，支持拖拽缩放实时 ANSI 预览、应用前 Diff 确认、按主机备份与共享快照，覆盖本机与远程 SSH 主机。 |
-| [**Translate**](translate/RECIPE.md) | 悬浮 mod、建议快捷键 | 贴在当前聚焦终端上的逐行翻译放大镜：按你的语言显示 agent 的英文说明，代码、Diff 和路径原样透出；支持用母语回复并自动译成英文，以及原地批复权限菜单，使用你自己的 Google Cloud 凭据。 |
-| [**Voice**](voice/RECIPE.md) | 悬浮与设置 mod、建议快捷键 | macOS 本机离线语音听写，直接输入编码 agent 输入框：基于本机 `whisper.cpp` 实时预览，停顿即粘贴成段、不按回车且不污染剪贴板历史，内置一键安装与三档模型管理。 |
+| [**Arbor**](arbor/RECIPE.md) | 布局、5 个 mod、建议快捷键 | 面向多机、多编码 agent 的完整工作区：按目录和 worktree 归档的空间目录树、跨项目 Focus Dock、直读对话记录的 Peek 窗口、Canopy 遥测状态栏，以及一键 resume。 |
+| [**Arbor Peek**](arbor-peek/RECIPE.md) | 独立 mod（`arbor-toast`） | 将 Arbor 的 agent 通知、悬浮画中画 Peek 窗口与后台静音桌面通知单独打包，适用于任意 Herdr 布局。 |
+| [**Arbor Canopy**](arbor-canopy/RECIPE.md) | 独立 mod（`arbor-pane`、`arbor-status`） | 将 Arbor 的可组合面板标题栏与状态栏（18 项信息块 + 拖拽编排器）单独打包，适用于任意 Herdr 布局。 |
+| [**Account Manager**](account-manager/RECIPE.md) | Mod + Go 可执行程序 | 在本机与远程主机间切换隔离的 Claude Code 与 Antigravity CLI（`agy`）账号，对比额度窗口，通过 Shell Hook 或 PATH Shim 路由启动，并支持 Magpie Links 与自定义 API Endpoint。附带 `herdr-accounts`（[原因](account-manager/docs/adr/0001-go-single-binary-host-engine-and-harness-contract.md)）。 |
+| [**Agy Auto Resume**](agy-auto-resume/RECIPE.md) | Mod + Go 后台守护进程 | 通过原生 Stop Hook 监听本机和远程主机上的 Antigravity（`agy`）会话，在额度或限流窗口重置后自动发送 `continue`，即使合盖休眠或关掉 Herdr 也能续跑。附带 `herdr-agy-resume`（[原因](agy-auto-resume/docs/adr/0001-host-daemon-is-a-go-binary.md)）。 |
+| [**Status Bar Editor**](status-bar-editor/RECIPE.md) | 独立工作台 mod | 可视化拖拽编辑器，提供可缩放实时 ANSI 预览、应用前 Diff 确认的多目标写入、备份与共享快照，覆盖本机与远程主机上的 Claude Code、Antigravity CLI、Codex CLI 与 Pi 状态栏。 |
+| [**Translate**](translate/RECIPE.md) | 悬浮 mod、建议快捷键 | 贴在当前聚焦终端上的逐行翻译放大镜与回复 Composer，使用你自己的 Google Cloud Translation 凭据，行内代码、Diff 与提示符原样透出。 |
+| [**Voice**](voice/RECIPE.md) | 悬浮与设置 mod、建议快捷键 | macOS 本机离线语音听写，直接输入编码 agent 输入框：基于 `whisper.cpp` 与 Silero VAD，支持实时预览、停顿分段粘贴、结合项目上下文的词表提示，以及内置模型管理器。 |
 
-每件作品都在自己的文件夹里，各自独立安装。带 Arbor 设置扩展标签的作品（`Account Manager`、`Agy Auto Resume`、`Status Bar Editor` 和 `Voice`）在安装 Arbor 后会自动嵌入 **Arbor 设置**。
+每件作品都在自己的文件夹里，各自独立安装。带 Arbor 设置扩展标签的作品（`Account Manager`、`Agy Auto Resume`、`Status Bar Editor`、`Translate` 和 `Voice`）在安装 Arbor 后会自动嵌入 **Arbor 设置**。
 
 ## Arbor
 
-**同时跑一堆编码 agent 时，保持清醒的工作区。**
+**跨多台机器同时跑一堆编码 agent 时，依然保持清醒的工作区。**
 
-三台机器上开着十个 agent，平铺标签栏很快变成噪音，上下文也散落在不同的列表里。Arbor 用五个彼此配合的 mod 替换 Herdr 的侧边栏、标签栏、面板标题栏、底栏和通知：所有表面共用同一套“代码在哪、哪个 agent 在等你”的状态模型。
+Arbor 用五个彼此协同的 mod（`arbor-sidebar`、`arbor-dock`、`arbor-pane`、`arbor-status`、`arbor-toast`）替换 Herdr 的侧边栏、标签栏、面板标题栏、底栏与通知弹窗，共用同一套“代码在哪、哪个 agent 在等你”的状态模型。
 
-| 开多了之后会乱在哪里 | Arbor 怎么解决 |
-| :--- | :--- |
-| Space 和 Agent 分在两个列表里，关掉最后一个终端项目就消失 | **一棵空间目录树**（`机器 › 文件夹 › 仓库 › 分支 › 会话`），终端全关后项目转为零后台进程的休眠工作区，保留位置和完整历史。 |
-| 在多个仓库的任务之间来回切换，每次都要在目录里翻找 | **顶部独立 Focus Dock** 只放你置顶的项和跨仓库、跨机器访问过的标签，配 `< >` 前进后退、一键回上一个会话和 MRU 切换器。 |
-| 想看被卡住的 agent 问了什么，要么切走打断思路，要么盯一个挤变形的小终端弹窗 | **直读对话记录的 Peek 窗口**只抽出你上一句提示、带数字快捷键的权限选项（`1–9`、`Enter`、`Esc`）或 Markdown 回复，下面直接接输入框回复。 |
-| 各个状态栏、角标、通知各用各的颜色，满屏都在抢注意力 | **四种统一状态**（`待处理`、`运行中`、`已完成`、`空闲`）处处长得一样；颜色只留给注意力和每个 Git 仓库专属的项目强调色。 |
-| 多个面板重复跑硬件探针，或者默认后台偷偷读凭据发请求 | **Canopy** 用一个进程内共享的 Telemetry Hub 驱动 18 个可组合信息块：没放上去的不跑探针，窗口隐藏即暂停，账号用量默认关闭（零网络请求）。 |
-| 手滑关掉正在干活的 agent，或者改好的会话名重启就没了 | **两步 `End?` 防误关**保护所有活跃 agent，归档前列出仍在运行的会话，`Restart agent` 原地重启恢复，重命名同时写进主机和 agent 历史。 |
-
-### 左边是空间目录树，顶上是 Focus Dock
-
-Arbor 把**代码住在哪**（左侧目录树，永远按真实目录和 Git 结构固定位置）和**手上正在忙什么**（顶部 Focus Dock，跨目录、跨机器跟着你的当前工作集走）拆开。
-
-- **真实目录与 worktree 层级。** 本机和每台远程主机上的会话都归档在 `机器 › 文件夹 › 仓库 › 分支` 之下。关联的 Git worktree 自动挂到主仓库下面，不再按物理路径散开；只有一个子目录的长路径会折成一行（比如 `~/work/platform/`）。
-- **零进程开销的休眠工作区。** 一个仓库里的终端全关后，它会变暗留在树里，不留任何后台进程，点一下就能重开 agent 或恢复历史对话。归档只会从树里藏起工作区，不碰磁盘上的任何文件。
-- **分屏和子终端原地可见。** 多面板会话默认展开，每个分屏面板都可以单独聚焦、重命名或拆出；agent 在后台拉起的子终端嵌套在启动它的面板下面。
-- **单行或多行 Focus Dock。** 置顶的项目、分支或会话排在左侧（在目录树里也会升到各自父级顶部，不离开原位置）；访问过的标签留在右侧直到你手动关掉，而且关标签不会停掉会话。支持滚轮平移单行模式，也支持自动铺满宽度的多行模式（最多 3 行）。多面板标签会显示每个面板的状态点（`● ● ●`），悬停卡片还能直接跳到或拆出其中任意一个分屏。
-- **跨机器快速移动。** 浏览器式 `< >` 前进后退历史、一键切回上一个会话、MRU 切换器、把 `待处理` 排在最前的 **Quick Switcher**，以及可以浏览和新建本地或远程目录的 **Folder Navigator**。
-- **窄条模式或彻底隐藏侧栏。** 拖窄到 `160 px` 以下会收成一列按项目色条分组的一键按钮，状态点照样可见；也可以在 Herdr 原生 `Settings > Look` 里设为点击隐藏，顶部 Focus Dock 会自动留一个恢复按钮。
-
-<p align="center">
-  <img src="docs/media/quick-switcher.png" alt="Arbor 的空间目录树与顶部 Focus Dock 之上打开 Quick Switcher 弹窗：将待处理的 agent 排在工作区与会话之上，旁边即可切换到 Folder Navigator 浏览目录。" width="100%">
-</p>
-
-### 注意力模型与 Peek 窗口
-
-- **一套状态语言贯通全部界面。** `待处理`、`运行中`、`已完成`、`空闲` 在目录树、收件箱、窄条、Focus Dock、面板标题栏、状态栏、应用内通知以及 macOS Dock 角标和窗口标题里完全一致。常规界面保持中性，真正需要你处理的事一眼就看得出。
-- **支持“标为已读”的收件箱，以及无条目时自动隐藏的待办队列（To-Do）。** 树顶可选的收件箱把等你处理的 agent（附带它问了什么）排在上面，你没看时跑完的排在下面；把某一项标为已读后，它会同时从收件箱和所有计数里消失，直到状态再次变化。一旁正交的 **To-Do** 队列让你通过右键菜单或拖拽把需要跟进的会话记下来（支持树、Focus Dock 和窄条），清空后自动隐藏，并在 agent 状态推进或关闭时自动移出。
-- **应用内通知与静音系统通知。** 角落堆叠的通知卡片支持点击跳转、悬停暂停倒计时和一键 Peek。当 Herdr 窗口不在前台时，高优先级事件还会静音镜像到 macOS 通知中心（装了 `terminal-notifier` 时支持点击直跳对应会话，未安装时零依赖回退到 `osascript`）以及 Windows / WSL 操作中心，把提示音完全留给 Herdr 原生的 `Settings > Alerts`，避免重复响铃。可在设置里开关并一键测试。
-- **直读对话记录的 Peek 窗口。** Arbor 不把整套全屏 TUI 硬塞进缩小的弹窗，而是直接读取 agent 自己的对话记录（Claude Code JSONL、Codex rollout、Antigravity 对话日志，其余程序回退到清理后的屏幕末尾），只呈现做决定真正需要的内容：你的上一句提示、当前执行的工具或权限菜单，或者可选中的 Markdown 最终回复。按 `1–9`、`Enter`、`Esc` 直接批复，或者在底部输入框打字指示下一步，完全不用切出当前工作区。可以同时浮着多个 Peek 窗口，选项增多时自动调高不遮挡，打开期间自动抑制同一终端的重复通知，终端结束时自动关闭。无界面的后台子终端也能在 Peek 里打开，并一键提升为独立会话。
+- **空间目录树与 Focus Dock**：按 `机器 › 文件夹 › 仓库 › 分支` 归档会话，关联的 Git worktree 自动归入主仓库；自带零后台进程的休眠工作区、可选收件箱与 `To-Do` 待办跟进队列、可折叠窄条、Quick Switcher 与跨机器 Folder Navigator。顶部独立的单行或多行 **Focus Dock** 跨项目收纳置顶项和访问过的标签，并支持 `< >` 前进后退历史、一键切回上一个会话与 MRU 切换器。
+- **统一注意力与 Peek 窗口**：四种状态（`待处理`、`运行中`、`已完成`、`空闲`）在每处界面保持完全一致。角落堆叠的应用内通知与后台静音系统通知，配合直读对话记录的悬浮 **Peek 窗口**，让你不必离开当前标签，就能阅读回复、按键批复权限菜单（`1–9`、`Enter`、`Esc`）或直接发一句快速指令。
+- **恢复、重命名、原地重启与拖拽分屏**：按工作区浏览 Claude Code、Codex 与 Antigravity 历史对话一键 resume；原地重启 agent 不丢分屏和置顶；重命名跨设备并同步写回 agent 历史；跨区域拖拽会话即可四向分屏或拆出独立面板；活跃 agent 全程受两步 `End?` 防误关保护。
+- **Canopy 可组合遥测状态栏**：在 `Arbor 设置 → 状态栏与探测器` 中自由排布 **18 个可组合信息块**（程序、分支、模型、上下文、费用、agent 状态、主机负载、Git 同步状态、可选账号用量等）到面板标题栏与底部状态栏；全部由同一个共享 Telemetry Hub 驱动，零重复探测，未放置账号用量时零网络请求。
+- **多机一致、原生观感与 8 种语言**：远程 `herdr-core` 主机一视同仁，跨设备保持统一的仓库项目强调色，适配浅色/深色主题与 Flush 铺满窗格，支持全屏 TUI 标题栏色彩融合，并可在 8 种语言（English、简体中文、繁體中文、日本語、한국어、Español、Français、Deutsch）间即时切换。
 
 <p align="center">
   <img src="arbor/docs/media/peek.gif" alt="另一个工作区里的 agent 请求权限。角落弹出一条通知，Peek 在浮动小窗里打开这个 agent 的提问，选择 Yes 后 agent 继续工作，你不用离开当前会话。" width="100%">
 </p>
 
-### 恢复、重命名、原地重启与拖拽排布
+> **单独使用 Peek 或 Canopy：** 不想换整套 Arbor 布局？单独安装 [**Arbor Peek**](arbor-peek/RECIPE.md)（`arbor-toast`）即可在任意 Herdr 布局里获得 agent 通知与悬浮 Peek 窗口，或安装 [**Arbor Canopy**](arbor-canopy/RECIPE.md)（`arbor-pane`、`arbor-status`）获得 18 项遥测状态栏与拖拽编排器。
 
-- **按工作区查看会话历史。** 右键任意活跃或休眠工作区，就能看到它过去的 Claude Code、Codex 和 Antigravity 对话，带分支和时间；点一下就在同一目录执行 `claude --resume`、`codex resume` 或 `agy --resume`。
-- **原地重启 agent（支持账号归属）。** 会话右键菜单里的 `Restart agent` 会向卡住或刚升级的 agent 发送 `SIGTERM`，再在同一个 shell 里自动续接原对话，标签、分屏布局、置顶状态和名称全都保留。如果该主机上安装了 [Account Manager](account-manager/RECIPE.md)，Claude Code 会话即使在切换活跃账号后也会按原本归属的账号重启，并可通过 `Restart with account ▸` 改用其他账号重启。
-- **改过的名字处处生效。** 双击任意会话、分屏面板或历史记录即可重命名。名字保存在运行 agent 的主机上（连到同一台 `herdr-core` 的每个 Herdr 窗口都能同步看到），对话 ID 明确时还会回写进 agent 自己的历史存储，`--resume` 选择器里也能直接看到。
-- **跨区域拖拽排布面板。** 从 Focus Dock、目录树或任意面板标题栏拖出会话或分屏：放到面板四条边上就按方向分屏，放到中间就切换或互换，拖到置顶区按精确位置置顶，或者拖到侧栏和 Focus Dock 把分屏拆成独立会话。按 Escape 或右键取消。每个面板标题栏都带针对当前工作区的 **+ New** 快速启动，以及向右/向下分屏、放大和关闭按钮。
-- **活跃 agent 防误操作保护。** 在侧栏或面板标题栏点击正在 `运行中` 或 `待处理` 的行上的 `×` 时，会先展开内联两步确认 `End?` 而不是一下杀掉；归档包含活跃 agent 的工作区时，会弹窗列出所有正在运行或等待处理的会话，确认后才会关闭。
+建议的终端安全快捷键放在 [`arbor/keys.json`](arbor/keys.json) 中（`Cmd+[` / `Cmd+]` 或 `Alt+←` / `Alt+→` 用于会话历史前进后退，`Ctrl+Shift+Tab` 切回上一个会话，`Ctrl+Tab` 打开 MRU 切换器）。
 
-<p align="center">
-  <img src="docs/media/drag-split.png" alt="从顶部 Focus Dock 拖出 cargo test 标签到正在运行的 Claude Code 面板上，显示五区域分屏引导（上方分屏、左侧分屏、切换会话、高亮的右侧分屏和下方分屏）。" width="100%">
-</p>
+延伸阅读：[`RECIPE.md`](arbor/RECIPE.md) · [设计决策](arbor/docs/adr/) · [术语表](arbor/GLOSSARY.md)
 
-### Canopy：可自由拼装的状态栏
+---
 
-面板标题栏和底部状态栏由 **18 个信息块** 构成，每一个都能放在任意一栏或两栏同时放：
+## Account Manager
 
-| 面板级（10 项） | 窗口级（8 项） |
-| :--- | :--- |
-| 程序和标题、带改动标记的 Git 分支、工作目录、模型和推理强度、上下文用量、本轮和总耗时、Token 与预估费用、进程 CPU 和内存、agent 状态、账号用量 | 主机（点开看多机状态总览）、CPU 和内存、磁盘、网络、Git 领先 / 落后、待处理 agent 汇总、账号用量汇总（点开看各平台明细）、命令面板快捷键 |
+**无需改动默认配置，自由切换相互隔离的 Claude Code 与 Antigravity CLI 账号。**
 
-从预设（`极简`、`均衡`、`单底部栏`）起步，在 `Arbor 设置 -> 状态栏与探测器` 里直接把信息块拖到不同区域；在别的布局里单独使用 [Arbor Canopy](arbor-canopy/RECIPE.md) 时，也可通过命令面板的 `Canopy: Customize Bars` 或底栏右侧齿轮打开同一编排器。所有面板标题栏和底栏共享同一个内存级 **Telemetry Hub**，开十个面板也不会跑重复探针；没放上去的信息块不执行任何探测，普通 shell 上不适用的项自动收起为 `0 px`，窗口隐藏时自动暂停轮询。
+Account Manager 将原生 GPUI 控制台与静态编译的 `herdr-accounts` Go 可执行程序配对，让你在本机和远程主机上并行使用多个账号，同时完全不碰 `~/.claude` 和 `~/.gemini/antigravity-cli`。
 
-账号用量是可选功能，会把 Claude Code、Codex 和 Antigravity 的订阅额度统一换算成已用百分比（`5h`、`7d`）并显示重置倒计时。两个用量信息块默认全部关闭；关闭时 Arbor 不读任何凭据，也不发任何网络请求。
+- **隔离的托管配置（Managed Profiles）**：每个配置独立保存凭据与活跃会话，同时通过分层共享（Tiered Sharing）复用默认账号的对话历史、Skills 与合并配置。可直接在 Herdr 内登录新账号，或一键在新标签页用指定账号启动。
+- **额度快照与切换建议**：跨主机对比 Claude 的 `5h`/`7d` 额度窗口与 Antigravity 双池额度（`Gemini Models`、`Claude and GPT models`），在当前账号接近上限时给出按分组感知的切换建议。
+- **统一路由**：通过带标记的 Bash/Zsh/Fish Shell Hook 或可选的分工具 PATH Shim 路由普通的 `claude` 与 `agy` 启动命令，遇到损坏指针或不兼容二进制时 fail-closed 拦停，并导出 `HERDR_ACCOUNTS_ACCOUNT` 供状态栏和 Arbor 使用。
+- **Magpie Links 与 API Endpoints（Claude Code）**：并行启动带分层模型覆盖的 Magpie 网关预设，或添加自定义 API Endpoint 账号——密钥仅存于 macOS 钥匙串或主机文件中，绝不进入 mod。
+- **贴合原生体验**：内置本机与远程主机一键安装/更新二进制程序，支持作为停靠面板、弹窗、标签页或 **Arbor 设置 → 账号** 标签页打开，内置 8 种语言。
 
 <p align="center">
-  <img src="docs/media/canopy-studio.png" alt="Arbor 设置中的状态栏与探测器界面：包含极简、均衡、单底部栏预设，可跨栏拖放的窗格栏与底部窗口栏预览区，以及下方全部 18 项探测器托盘。" width="100%">
+  <img src="account-manager/preview.png" alt="Account Manager 弹窗，展示 Claude Code 账号、等待填入密钥的 API Endpoint 账号，以及带分层模型映射、网关状态和 5h/7d 额度条的 Magpie Links。" width="100%">
 </p>
 
-### 多机一致，贴合原生 Herdr
+延伸阅读：[`RECIPE.md`](account-manager/RECIPE.md) · [设计决策](account-manager/docs/adr/) · [术语表](account-manager/GLOSSARY.md)
 
-- **远程主机一视同仁。** 连接的 `herdr-core` 远程主机在树里各成一组，同样具备会话树、远程目录浏览、会话历史、多机健康总览和 Peek 窗口。
-- **跨设备统一的项目强调色。** 每个工作区根据 Git `origin` 远程地址（或 `~` 相对路径）生成稳定的项目色，同一个仓库在笔记本、服务器和每个 Herdr 窗口里都是同一个颜色。手动挑的颜色会通过主机 sidecar 和 Herdr 的 `settings.json` 在多窗口与多设备间同步。
-- **原生主题、铺满窗格与全屏 TUI 融合。** 继承你的浅色或深色主题，并接入 Herdr 原生 `Settings > Look` 选项，包括直角铺满边缘的 **Flush** 窗格风格和默认折叠子终端。全屏终端程序自己画背景色时，面板标题栏会自动贴合它的背景并调整文字对比度。
-- **内置八种语言与可扩展设置页。** 自带 English、简体中文、繁體中文、日本語、한국어、Español、Français 和 Deutsch，在设置里随时切换，无需重启立即生效。配套作品可在 `mod.json` 中声明 `arborSettings` 扩展标签，自动嵌入 Arbor 设置并跟随当前界面语言。
+---
 
-### 由什么组成
+## Agy Auto Resume
 
-五个彼此独立的 mod 加一个布局，纯 JavaScript，没有构建步骤。
+**额度或限流窗口重置后，自动续跑 Antigravity（`agy`）会话。**
 
-| Mod | 位置 |
-| :--- | :--- |
-| `arbor-sidebar` | 左侧：目录树、收件箱、窄条、Quick Switcher、Folder Navigator 和 Arbor 设置 |
-| `arbor-dock` | 顶部：Focus Dock、会话历史、MRU 切换器和跨区域拖拽提交执行器 |
-| `arbor-pane` | 每个面板的 Canopy 标题栏与当前工作区 `+ New` 快速启动 |
-| `arbor-status` | 底部：Canopy 状态栏、多机状态总览和账号用量弹窗 |
-| `arbor-toast` | 右下角：应用内通知、Peek 窗口和后台系统通知 |
+Agy Auto Resume 在本机和每台远程主机上运行轻量的 `herdr-agy-resume` 后台守护进程，即使笔记本合盖休眠或 Herdr 已关闭，被限流的 Antigravity 会话也能在窗口重置后可靠续跑。
 
-建议的终端安全快捷键放在 [`arbor/keys.json`](arbor/keys.json) 中（不会自动合并，按需添加到你的 Herdr `keys.json`）：
+- **原生 Stop Hook + 持久化队列**：直接监听 Antigravity 原生 Stop Hook（零 TUI 抓屏），将每台主机的续跑队列持久化到磁盘，并在发送 `continue` 前确认目标终端处于安全活跃状态。
+- **多机控制面板**：自动发现本机和已连接的远程主机，以清晰的主机卡片展示状态（`就绪`、`已暂停`、`需要配置`、`未安装`、`需要更新`、`离线`）、实时重置倒计时、逐主机开关和单会话取消。
+- **一键安装与更新**：仅在你点击时安装二进制、注册 Stop Hook 并配置系统用户服务（`launchd`、`systemd`、Windows Run），覆盖 macOS、Linux、原生 Windows 与远程 SSH 主机。
+- **贴合原生体验**：可独立作为弹窗、标签页或右侧面板打开，也可内嵌为 **Arbor 设置 → 自动续跑** 标签页，内置 8 种语言。
 
-| 快捷键 | 操作 |
-| :--- | :--- |
-| <kbd>Cmd</kbd> <kbd>[</kbd> / <kbd>Cmd</kbd> <kbd>]</kbd>，或 <kbd>Alt</kbd> <kbd>←</kbd> / <kbd>Alt</kbd> <kbd>→</kbd> | 在会话间后退 / 前进 |
-| <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Tab</kbd> | 跳回上一个会话 |
-| <kbd>Ctrl</kbd> <kbd>Tab</kbd> | 最近会话切换器（MRU） |
+<p align="center">
+  <img src="agy-auto-resume/preview.png" alt="浮在 Arbor 之上的 Agy Auto Resume 弹窗，显示本机处于就绪状态、开关已开启，以及两个等待额度重置倒计时的 Antigravity 会话。" width="100%">
+</p>
 
-延伸阅读：[`RECIPE.md`](arbor/RECIPE.md)（每条外部命令、文件路径和网络请求的完整清单）· [设计决策](arbor/docs/adr/) · [术语表](arbor/GLOSSARY.md)（均为英文）
+延伸阅读：[`RECIPE.md`](agy-auto-resume/RECIPE.md) · [设计决策](agy-auto-resume/docs/adr/) · [术语表](agy-auto-resume/GLOSSARY.md)
 
-## 配套与独立作品
+---
 
-- [**Arbor Peek**](arbor-peek/RECIPE.md) — 将 `arbor-toast` 单独打包给任意 Herdr 布局使用。在布局根部加上 `"toast": "arbor-toast"`（可选再挂悬浮通知宿主），就能获得会话通知卡片、可直接按键批复的 Peek 窗口以及后台静音系统通知；不依赖 Arbor 其余部分，以英文和中性默认配置运行。
-- [**Arbor Canopy**](arbor-canopy/RECIPE.md) — 将 `arbor-pane` 与 `arbor-status` 单独打包给任意 Herdr 布局使用。在布局中添加一个挂载 `arbor-status` 的 `"id": "status"` 块，即可启用 18 项可编排遥测信息块、可选账号用量以及独立的 `Canopy: Customize Bars` 编排弹窗。
-- [**Account Manager**](account-manager/RECIPE.md) — 在本机与远程主机间切换隔离的 Claude Code 与 Antigravity CLI（`agy`）账号，无需改动 `~/.claude` 或 `~/.gemini/antigravity-cli`。支持对比 `5h`/`7d` 与双池额度快照、通过统一 Shell Hook 或分工具 PATH Shim 路由启动、在 Herdr 内登录新的托管配置、接入 Magpie 网关预设或带密钥保护的 API Endpoint 账号、临近额度时给出分组切换建议，并作为 `Accounts` 标签嵌入 Arbor 设置。附带 `herdr-accounts` Go 可执行程序（[设计说明](account-manager/docs/adr/0001-go-single-binary-host-engine-and-harness-contract.md)）。
-- [**Agy Auto Resume**](agy-auto-resume/RECIPE.md) — 在本机和远程主机上运行轻量的 `herdr-agy-resume` 后台守护进程（[设计说明](agy-auto-resume/docs/adr/0001-host-daemon-is-a-go-binary.md)），监听 Antigravity（`agy`）原生 Stop Hook、将触发限流的会话持久化排队，并在额度窗口重置后安全发送 `continue`，合盖休眠或关闭 Herdr 照样生效。自动作为 `Auto Resume` 标签嵌入 Arbor 设置并跟随界面语言。
-- [**Status Bar Editor**](status-bar-editor/RECIPE.md) — 面向本机及远程 SSH 主机（含原生 Windows Antigravity CLI）的全局终端状态栏可视化工作台，支持 Claude Code、Antigravity CLI、Codex CLI 与 Pi Coding Agent。可拖拽编排 27 项遥测片段与分隔符或勾选 Codex 33 项原生配置、自由拖宽实时 ANSI 预览、应用前逐行核对 Diff，并通过按主机备份与共享快照随时回滚。支持 8 种语言并作为 `Status Bar` 标签嵌入 Arbor 设置。
-- [**Translate**](translate/RECIPE.md) — 浮在当前聚焦终端上的可拖拽、可双向缩放翻译放大镜，将 agent 的英文自然语言逐行替换成你的阅读语言，同时让行内代码、路径、代码块、Diff 与命令提示符原样透出。支持在底部 Composer 用母语回复并译为英文发送、原地点击批复权限菜单；使用你保存在本机的 Google Cloud Translation 凭据（v2 密钥或 v3 gcloud ADC），带本地缓存与月度软上限提醒。
-- [**Voice**](voice/RECIPE.md) — macOS 本机离线语音听写，面向编码 agent 输入框。按住或按下 `⇧⌘Space`（或点击悬浮胶囊的麦克风按钮）边说边看实时预览，每次停顿由本机 `whisper.cpp` 识别并直接粘贴到聚焦的 agent，不按回车、不污染剪贴板历史。内置一键 Homebrew 安装、三档语音模型管理（`190–874 MB`）、自定义词表，以及 Arbor 设置内嵌标签页。
+## Status Bar Editor
+
+**面向 Claude Code、Antigravity CLI、Codex CLI 与 Pi 状态栏的可视化工作台。**
+
+无需手改 JSON、TOML 或 shell 脚本，即可在本机或已连接的远程 SSH 主机上设计、预览、应用、快照和恢复全局终端状态栏。
+
+- **共享配置与单目标覆盖**：从 27 个实时预览遥测片段中拖拽编排，最多支持 3 行双车道布局与自定义分隔符；或勾选与排序全部 33 项原生 Codex `StatusLineItem`。
+- **可缩放实时 ANSI 预览**：在 5 种预设场景下将终端预览宽度从 `48` 列自由拖放到 `200` 列，并点击 **运行真实测试** 在当前主机上内联对比模拟输出与真实输出。
+- **应用前 Diff 确认与随时回滚**：每次写入均显式确认、具备 CAS 并发保护并在改动 `~/.claude/settings.json`、`~/.gemini/antigravity-cli/settings.json`、`~/.codex/config.toml` 或 Pi 扩展前展示逐行 Diff；首次接管自动保留原始备份，同时支持按主机滚动历史与跨主机命名快照。
+- **多机支持与 Arbor 融合**：支持 macOS、Linux、远程 SSH 主机与原生 Windows Antigravity CLI；可作为弹窗、全屏标签页或 **Arbor 设置 → 状态栏** 快速入口打开，内置 8 种语言。
+
+<p align="center">
+  <img src="status-bar-editor/preview.png" alt="Status Bar Editor 工作台：上方为可缩放的 120 列实时 ANSI 预览，左侧是 27 项片段面板，中间是双车道拖拽画布，右侧是片段样式检查器。" width="100%">
+</p>
+
+延伸阅读：[`RECIPE.md`](status-bar-editor/RECIPE.md) · [设计决策](status-bar-editor/docs/adr/) · [术语表](status-bar-editor/GLOSSARY.md)
+
+---
+
+## Translate
+
+**逐行对齐的终端翻译浮层，代码与 Diff 原样透出。**
+
+Translate 会在当前聚焦的终端上方浮起一块翻译放大镜（Loupe），将 agent 的英文自然语言逐行渲染为你的阅读语言，同时让代码块、Diff 和命令提示符原样透出。
+
+- **悬浮放大镜与让出交互（Yield）**：按 `Cmd+Shift+Y`（macOS）或 `Alt+Shift+T`（可在设置中自定义）开关，支持拖动和两侧边缘缩放；按住 `Space` 进入 X-Ray 透视，点击或滚动时自动退避为暂停胶囊，把输入直接还给终端。
+- **代码无损且可交互**：行内代码、路径、标识符与保护词保持原文；代码块、Diff 和工具摘要原样放行；卡住的编号权限菜单会自动转为可点击的翻译卡片；底部 **Composer** 让你用母语写回复，发送前自动译回英文。
+- **私密且可控成本**：使用保存在本机的 Google Cloud Translation 凭据（v2 API 密钥或 v3 gcloud ADC），内置本地 LRU 缓存、流式输出防抖延迟、长段落费用断路器以及月度软上限提醒。
+- **独立使用或融入 Arbor**：适用于任意 Herdr 布局，安装 Arbor 后其设置面板自动嵌入为 **Arbor 设置 → 翻译**。
+
+<p align="center">
+  <img src="translate/preview.png" alt="浮在 agent 终端上的 Translate 放大镜：中文译文与英文正文逐行对齐，代码 Diff 和工具摘要保持原文，下方回复 Composer 正将一句中文指令译为英文。" width="100%">
+</p>
+
+延伸阅读：[`RECIPE.md`](translate/RECIPE.md) · [设计决策](translate/docs/adr/) · [术语表](translate/GLOSSARY.md)
+
+---
+
+## Voice
+
+**macOS 本机离线语音听写，直接输入你的编码 agent 输入框。**
+
+Voice 在 Herdr 之上浮起一颗紧凑的 **胶囊（Capsule）**，背后通过 Unix Socket 连接本机 `whisper.cpp` 引擎——语音数据从不离开你的 Mac。
+
+- **按住或轻点即可听写**：按 `⇧⌘Space` 或点击胶囊麦克风（长按 `350 ms`，或轻点保持监听），边说边看实时预览；每次 `0.7 s` 停顿便将完成的分段直接粘贴进当前聚焦的 agent，不按回车、也不污染剪贴板历史。听写中途切去别的面板时，识别出的内容会安全暂存为待粘贴分段，等你回来再送入。
+- **结合项目上下文的准确度与规整**：自动以当前 Git 分支、最近修改的文件名和自定义词表为识别预热；按 macOS 语言与地区设置规整简繁体中文，并自动处理中英文混排空格。
+- **一键安装与模型管理器**：带实时进度安装缺失的 Homebrew 依赖（`whisper.cpp`、`ffmpeg`）与带校验和的语音/VAD 模型，可在目录里的三档模型（`190–874 MB`）间自由切换，或直接复用 Mac 上已有的同款模型。
+- **可定制胶囊与 Arbor 融合**：提供四种胶囊尺寸（`Mini`、`Narrow`、`Standard`、`Wide`）、空闲自动隐藏（`⌥⇧⌘Space`）与原地改键，支持独立打开设置或内嵌为 **Arbor 设置 → 语音**，内置 8 种语言。
+
+<p align="center">
+  <img src="voice/preview.png" alt="浮在终端面板上的 Voice 胶囊正在聆听，显示红色停止按钮、实时音量条、识别中的预览文字与目标 agent 标签。" width="500">
+</p>
+
+延伸阅读：[`RECIPE.md`](voice/RECIPE.md) · [设计决策](voice/docs/adr/) · [术语表](voice/GLOSSARY.md)
+
+---
 
 ## 安装
 
